@@ -75,14 +75,10 @@ const AdminPanel = () => {
 
   // Fetch online users from user_presence table
   const fetchOnlineUsers = async () => {
-    // Consider users online if last_seen within last 2 minutes
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    
     const { data, error } = await supabase
       .from('user_presence')
       .select('user_id, username, last_seen')
       .eq('is_online', true)
-      .gte('last_seen', twoMinutesAgo)
       .order('last_seen', { ascending: false });
 
     if (!error && data) {
