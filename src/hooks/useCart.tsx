@@ -10,6 +10,8 @@ interface CartItem {
   image_url: string | null;
   category: string;
   product_type?: string;
+  variant_id?: string;
+  variant_name?: string;
 }
 
 interface Product {
@@ -19,6 +21,8 @@ interface Product {
   image_url: string | null;
   category: string;
   product_type?: string;
+  variant_id?: string;
+  variant_name?: string;
 }
 
 interface CartContextType {
@@ -220,6 +224,8 @@ const addToCart = useCallback((product: Product, quantity: number = 1) => {
           image_url: product.image_url,
           category: product.category,
           product_type: product.product_type,
+          variant_id: product.variant_id,
+          variant_name: product.variant_name,
         },
       ];
     }

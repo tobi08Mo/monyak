@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Edit } from 'lucide-react';
 import { MultiFileUpload } from '@/components/ui/multi-file-upload';
 import { BulkDiscountManager } from '@/components/BulkDiscountManager';
+import { ProductVariantManager } from '@/components/ProductVariantManager';
 
 interface Product {
   id: string;
@@ -353,7 +354,11 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
           </div>
         </form>
 
-        <div className="mt-6 border-t pt-6">
+        <div className="mt-6 border-t pt-6 space-y-6">
+          <ProductVariantManager
+            productId={product.id}
+            productTitle={product.title}
+          />
           <BulkDiscountManager 
             productId={product.id}
             productTitle={product.title}

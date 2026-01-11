@@ -16,6 +16,7 @@ import { TelegramIntegration } from '@/components/TelegramIntegration';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ImageCarousel } from '@/components/ui/image-carousel';
 import SellerProfileModal from '@/components/SellerProfileModal';
+import { ProductVariantSelector } from '@/components/ProductVariantSelector';
 
 
 interface Product {
@@ -54,6 +55,14 @@ interface Review {
   reviewer_username: string;
 }
 
+interface ProductVariant {
+  id: string;
+  name: string;
+  price_eur: number;
+  stock: number;
+  is_active: boolean;
+}
+
 const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange, onStartChat }) => {
   const { addToCart } = useCart();
   const { user } = useAuth();
@@ -70,6 +79,8 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
   const [sellerRating, setSellerRating] = useState<SellerRating | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
   useEffect(() => {
     if (product && open) {
@@ -77,10 +88,39 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
       fetchProductImages();
       fetchSellerRating();
       fetchReviews();
+      fetchVariants();
       setQuantity(1);
       setReviewsOpen(false);
+      setSelectedVariantId(null);
     }
   }, [product, open]);
+
+  const fetchVariants = async () => {
+    if (!product) return;
+    
+    const { data, error } = await supabase
+      .from('product_variants')
+      .select('id, name, price_eur, stock, is_active')
+      .eq('product_id', product.id)
+      .eq('is_active', true)
+      .order('display_order', { ascending: true });
+    
+    if (error) {
+      console.error('Error fetching variants:', error);
+      setVariants([]);
+      return;
+    }
+    
+    setVariants(data || []);
+    
+    // Auto-select first variant if available
+    if (data && data.length > 0) {
+      const firstAvailable = data.find(v => v.stock > 0);
+      if (firstAvailable) {
+        setSelectedVariantId(firstAvailable.id);
+      }
+    }
+  };
 
   const fetchSellerRating = async () => {
     if (!product) return;
@@ -163,10 +203,38 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
     }
   };
 
+  // Get current price based on selected variant
+  const getCurrentPrice = () => {
+    if (variants.length > 0 && selectedVariantId) {
+      const variant = variants.find(v => v.id === selectedVariantId);
+      return variant?.price_eur || product?.price || 0;
+    }
+    return product?.price || 0;
+  };
+
+  const getCurrentStock = () => {
+    if (variants.length > 0 && selectedVariantId) {
+      const variant = variants.find(v => v.id === selectedVariantId);
+      return variant?.stock || 0;
+    }
+    return product?.stock || 0;
+  };
+
+  const getSelectedVariantName = () => {
+    if (variants.length > 0 && selectedVariantId) {
+      const variant = variants.find(v => v.id === selectedVariantId);
+      return variant?.name || null;
+    }
+    return null;
+  };
+
+  const currentPrice = getCurrentPrice();
+  const currentStock = getCurrentStock();
+
   useEffect(() => {
-    if (product && btcPrice) setBtcAmount(product.price / btcPrice);
-    if (product && ltcPrice) setLtcAmount(product.price / ltcPrice);
-  }, [product, btcPrice, ltcPrice]);
+    if (product && btcPrice) setBtcAmount(currentPrice / btcPrice);
+    if (product && ltcPrice) setLtcAmount(currentPrice / ltcPrice);
+  }, [product, btcPrice, ltcPrice, currentPrice, selectedVariantId]);
 
   const fetchSellerUsername = async () => {
     if (!product) return;
@@ -255,19 +323,28 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
           </div>
         </div>
 
+        {/* Variant Selector - only show if variants exist */}
+        {variants.length > 0 && (
+          <ProductVariantSelector
+            variants={variants}
+            selectedVariantId={selectedVariantId}
+            onSelectVariant={setSelectedVariantId}
+          />
+        )}
+
         <div className="space-y-1 sm:space-y-2">
           <div className="flex items-center justify-between">
             <div className="text-xl sm:text-2xl font-bold text-primary">
-              €{product.price.toFixed(2)}
+              €{currentPrice.toFixed(2)}
             </div>
             <div className={`text-sm font-medium px-2 py-1 rounded ${
-              product.stock > 10 
+              currentStock > 10 
                 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
-                : product.stock > 0 
+                : currentStock > 0 
                   ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
                   : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
             }`}>
-              {product.stock > 0 ? `${product.stock} verfügbar` : 'Ausverkauft'}
+              {currentStock > 0 ? `${currentStock} verfügbar` : 'Ausverkauft'}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-1 sm:gap-4">
@@ -354,19 +431,19 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
           <Input
             type="number"
             min={1}
-            max={product.stock ?? 99}
+            max={currentStock || 99}
             value={quantity}
             onChange={(e) => {
               const val = Number(e.target.value);
               if (Number.isNaN(val)) return;
-              setQuantity(Math.max(1, Math.min(val, product.stock ?? 99)));
+              setQuantity(Math.max(1, Math.min(val, currentStock || 99)));
             }}
             className="w-16 sm:w-20 text-center h-8 sm:h-10"
           />
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setQuantity((q) => Math.min(product.stock ?? 99, q + 1))}
+            onClick={() => setQuantity((q) => Math.min(currentStock || 99, q + 1))}
             aria-label="Menge erhöhen"
             className="h-8 w-8 sm:h-10 sm:w-10"
           >
@@ -426,7 +503,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
             </Button>
             <Button
               className="w-full sm:flex-1 h-10"
-              disabled={product.stock === 0}
+              disabled={currentStock === 0 || (variants.length > 0 && !selectedVariantId)}
               onClick={() => {
                 // Prevent purchasing own product if logged in
                 if (user && product.seller_id === user.id) {
@@ -438,18 +515,37 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
                   return;
                 }
 
+                // If variants exist but none selected
+                if (variants.length > 0 && !selectedVariantId) {
+                  toast({
+                    title: "Variante auswählen",
+                    description: "Bitte wähle eine Variante aus.",
+                    variant: "destructive"
+                  });
+                  return;
+                }
+
+                const variantName = getSelectedVariantName();
+                const cartTitle = variantName 
+                  ? `${product.title} - ${variantName}`
+                  : product.title;
+
                 addToCart({
-                  id: product.id,
-                  title: product.title,
-                  price: product.price,
+                  id: variants.length > 0 && selectedVariantId 
+                    ? `${product.id}_${selectedVariantId}` 
+                    : product.id,
+                  title: cartTitle,
+                  price: currentPrice,
                   category: product.category,
                   image_url: product.image_url,
-                  product_type: product.product_type
+                  product_type: product.product_type,
+                  variant_id: selectedVariantId || undefined,
+                  variant_name: variantName || undefined
                 }, quantity);
                 
                 toast({
                   title: "Zum Warenkorb hinzugefügt",
-                  description: `${product.title} wurde zum Warenkorb hinzugefügt.`
+                  description: `${cartTitle} wurde zum Warenkorb hinzugefügt.`
                 });
                 
                 onOpenChange(false);
