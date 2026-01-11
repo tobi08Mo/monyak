@@ -16,12 +16,17 @@ import EditProductModal from '@/components/EditProductModal';
 import NewsEditor from '@/components/NewsEditor';
 import SellerReportsPanel from '@/components/SellerReportsPanel';
 import { DisputeResolutionPanel } from '@/components/DisputeResolutionPanel';
-import { useUserPresence } from '@/hooks/useUserPresence';
 import AdminOrdersOverview from '@/components/admin/AdminOrdersOverview';
 import AdminDepositsOverview from '@/components/admin/AdminDepositsOverview';
 import AdminWithdrawalsOverview from '@/components/admin/AdminWithdrawalsOverview';
 import AdminIPLogger from '@/components/admin/AdminIPLogger';
 import { Badge } from '@/components/ui/badge';
+
+interface OnlineUser {
+  user_id: string;
+  username: string;
+  last_seen: string;
+}
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,8 +50,9 @@ interface UserAddress {
 const AdminPanel = () => {
   const { user, profile, loading } = useAuth();
   const { isAdmin, isModerator, isModeratorOrAdmin, loading: roleLoading } = useUserRole();
-  const { onlineUsers, onlineCount } = useUserPresence();
   const { toast } = useToast();
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+  const [onlineCount, setOnlineCount] = useState(0);
 
   // Track visitor with user association
   useVisitorTracking('/admin');
@@ -67,17 +73,39 @@ const AdminPanel = () => {
   const [newUserForm, setNewUserForm] = useState({ username: '', password: '', confirmPassword: '' });
   const [creatingUser, setCreatingUser] = useState(false);
 
+  // Fetch online users from user_presence table
+  const fetchOnlineUsers = async () => {
+    // Consider users online if last_seen within last 2 minutes
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    
+    const { data, error } = await supabase
+      .from('user_presence')
+      .select('user_id, username, last_seen')
+      .eq('is_online', true)
+      .gte('last_seen', twoMinutesAgo)
+      .order('last_seen', { ascending: false });
+
+    if (!error && data) {
+      setOnlineUsers(data);
+      setOnlineCount(data.length);
+    }
+  };
+
   useEffect(() => {
     if (isModeratorOrAdmin) {
       fetchCategories();
       fetchSubcategories();
       fetchUserCount();
+      fetchOnlineUsers();
       
       // Only admins can see products and addresses
       if (isAdmin) {
         fetchAllProducts();
         fetchUserAddresses();
       }
+      
+      // Refresh online users every 30 seconds
+      const onlineInterval = setInterval(fetchOnlineUsers, 30000);
       
       // Set up real-time listener for user count
       const channel = supabase
@@ -89,9 +117,22 @@ const AdminPanel = () => {
           }
         )
         .subscribe();
+      
+      // Set up real-time listener for presence changes
+      const presenceChannel = supabase
+        .channel('presence-changes')
+        .on('postgres_changes', 
+          { event: '*', schema: 'public', table: 'user_presence' }, 
+          () => {
+            fetchOnlineUsers();
+          }
+        )
+        .subscribe();
         
       return () => {
+        clearInterval(onlineInterval);
         supabase.removeChannel(channel);
+        supabase.removeChannel(presenceChannel);
       };
     }
   }, [isModeratorOrAdmin, isAdmin]);
