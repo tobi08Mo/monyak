@@ -68,15 +68,24 @@ export const useUserPresence = () => {
 
     // Update database presence every 30 seconds
     const updatePresence = async () => {
-      if (user && profile) {
-        await supabase
-          .from('user_presence')
-          .upsert({
+      if (!user || !profile) return;
+
+      const { error } = await supabase
+        .from('user_presence')
+        .upsert(
+          {
             user_id: user.id,
             username: profile.username,
             last_seen: new Date().toISOString(),
             is_online: true,
-          });
+          },
+          {
+            onConflict: 'user_id',
+          }
+        );
+
+      if (error) {
+        console.error('Error updating user presence:', error);
       }
     };
 
