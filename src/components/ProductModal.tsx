@@ -112,14 +112,6 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
     }
     
     setVariants(data || []);
-    
-    // Auto-select first variant if available
-    if (data && data.length > 0) {
-      const firstAvailable = data.find(v => v.stock > 0);
-      if (firstAvailable) {
-        setSelectedVariantId(firstAvailable.id);
-      }
-    }
   };
 
   const fetchSellerRating = async () => {
