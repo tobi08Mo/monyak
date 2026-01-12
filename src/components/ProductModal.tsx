@@ -220,6 +220,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
     return product?.stock || 0;
   };
 
+  // Check if variant selection is required but not made
+  const requiresVariantSelection = variants.length > 0 && !selectedVariantId;
+
   const getSelectedVariantName = () => {
     if (variants.length > 0 && selectedVariantId) {
       const variant = variants.find(v => v.id === selectedVariantId);
