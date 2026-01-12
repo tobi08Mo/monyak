@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +12,7 @@ import { OrderImageUpload } from '@/components/ui/order-image-upload';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, ShoppingCart, Shield, ShieldCheck, Info } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Shield, ShieldCheck, Info, AlertTriangle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const checkoutSchema = z.object({
@@ -92,7 +93,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const [buyerNotes, setBuyerNotes] = useState('');
   const [buyerNotesImages, setBuyerNotesImages] = useState<string[]>([]);
-  const [useEscrow, setUseEscrow] = useState(true); // Default to escrow enabled
+  const [useEscrow, setUseEscrow] = useState(true);
+  const [showNoEscrowWarning, setShowNoEscrowWarning] = useState(false);
+  const [pendingSubmitData, setPendingSubmitData] = useState<{ type: 'physical' | 'digital'; data?: CheckoutFormData } | null>(null);
   
   const form = useForm<CheckoutFormData>({
     resolver: requiresShipping ? zodResolver(checkoutSchema) : undefined,
@@ -108,14 +111,45 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   });
 
   const onSubmit = (data: CheckoutFormData) => {
+    if (!useEscrow) {
+      setPendingSubmitData({ type: 'physical', data });
+      setShowNoEscrowWarning(true);
+      return;
+    }
     onConfirmOrder(requiresShipping ? data : null, undefined, undefined, useEscrow);
   };
 
   // For digital products, confirm with buyer notes and images
   const handleDigitalConfirm = () => {
+    if (!useEscrow) {
+      setPendingSubmitData({ type: 'digital' });
+      setShowNoEscrowWarning(true);
+      return;
+    }
+    proceedWithDigitalOrder();
+  };
+
+  const proceedWithDigitalOrder = () => {
     onConfirmOrder(null, buyerNotes.trim() || undefined, buyerNotesImages.length > 0 ? buyerNotesImages : undefined, useEscrow);
     setBuyerNotes('');
     setBuyerNotesImages([]);
+  };
+
+  const handleNoEscrowConfirm = () => {
+    setShowNoEscrowWarning(false);
+    if (pendingSubmitData?.type === 'physical' && pendingSubmitData.data) {
+      onConfirmOrder(requiresShipping ? pendingSubmitData.data : null, undefined, undefined, false);
+    } else if (pendingSubmitData?.type === 'digital') {
+      onConfirmOrder(null, buyerNotes.trim() || undefined, buyerNotesImages.length > 0 ? buyerNotesImages : undefined, false);
+      setBuyerNotes('');
+      setBuyerNotesImages([]);
+    }
+    setPendingSubmitData(null);
+  };
+
+  const handleNoEscrowCancel = () => {
+    setShowNoEscrowWarning(false);
+    setPendingSubmitData(null);
   };
 
   // Escrow selection component
@@ -170,14 +204,74 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2">
-            <ShoppingCart className="h-5 w-5" />
-            <span>Bestellung abschließen</span>
-          </DialogTitle>
-        </DialogHeader>
+    <>
+      {/* No Escrow Warning Dialog */}
+      <AlertDialog open={showNoEscrowWarning} onOpenChange={setShowNoEscrowWarning}>
+        <AlertDialogContent className="max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Wichtige Warnung: Kauf ohne Käuferschutz
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-4 text-left">
+                <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg space-y-3">
+                  <p className="font-semibold text-foreground">
+                    Du hast dich entschieden, ohne Escrow-Schutz zu bezahlen. Bitte lies die folgenden Informationen sorgfältig durch:
+                  </p>
+                  
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li className="flex gap-2">
+                      <span className="text-destructive font-bold">•</span>
+                      <span>Die Zahlung wird <strong className="text-foreground">sofort und unwiderruflich</strong> an den Verkäufer überwiesen.</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-destructive font-bold">•</span>
+                      <span>Falls der Verkäufer das Produkt <strong className="text-foreground">nicht liefert</strong>, können wir dir <strong className="text-foreground">nicht helfen</strong>.</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-destructive font-bold">•</span>
+                      <span>Falls das Produkt <strong className="text-foreground">fehlerhaft, beschädigt oder nicht wie beschrieben</strong> ist, haben wir <strong className="text-foreground">keine Möglichkeit</strong>, eine Rückerstattung durchzuführen.</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-destructive font-bold">•</span>
+                      <span>Das <strong className="text-foreground">Oracle Market Team</strong> kann bei Käufen ohne Escrow <strong className="text-foreground">keine Streitigkeiten schlichten</strong> oder Rückerstattungen veranlassen.</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-destructive font-bold">•</span>
+                      <span>Du trägst das <strong className="text-foreground">volle Risiko</strong> dieser Transaktion.</span>
+                    </li>
+                  </ul>
+                </div>
+                
+                <p className="text-sm font-medium text-center text-foreground">
+                  Bist du sicher, dass du ohne Käuferschutz fortfahren möchtest?
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel onClick={handleNoEscrowCancel} className="flex-1">
+              Zurück
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleNoEscrowConfirm}
+              className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            >
+              Einverstanden, ohne Schutz kaufen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <ShoppingCart className="h-5 w-5" />
+              <span>Bestellung abschließen</span>
+            </DialogTitle>
+          </DialogHeader>
 
         <div className="space-y-4">
           <div className="text-center p-4 bg-muted rounded-lg">
@@ -404,6 +498,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
 
