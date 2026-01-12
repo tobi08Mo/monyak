@@ -545,13 +545,31 @@ const Marketplace = () => {
     setModalOpen(true);
   };
 
-  const handleAddToCart = (product: Product) => {
+  const handleAddToCart = async (product: Product) => {
     if (user && product.seller_id === user.id) {
       toast({
         title: "Nicht möglich",
         description: "Du kannst dein eigenes Produkt nicht kaufen.",
         variant: "destructive"
       });
+      return;
+    }
+
+    // Check if product has variants
+    const { data: variants } = await supabase
+      .from('product_variants')
+      .select('id')
+      .eq('product_id', product.id)
+      .eq('is_active', true)
+      .limit(1);
+
+    if (variants && variants.length > 0) {
+      // Product has variants, open modal to select
+      toast({
+        title: "Variante auswählen",
+        description: "Bitte wähle eine Variante im Produktdetail aus.",
+      });
+      openProductModal(product);
       return;
     }
 
