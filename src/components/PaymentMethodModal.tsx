@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Bitcoin, Coins } from "lucide-react";
+import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
 interface PaymentMethodModalProps {
   open: boolean;
@@ -51,7 +51,7 @@ export const PaymentMethodModal = ({
               disabled={!hasEnoughBtc}
             >
               <div className="flex items-center gap-3">
-                <Bitcoin className="h-6 w-6 text-orange-500" />
+                <BitcoinIcon size="lg" />
                 <div className="text-left">
                   <div className="font-medium">Bitcoin (BTC)</div>
                   <div className="text-sm text-muted-foreground">
@@ -69,7 +69,7 @@ export const PaymentMethodModal = ({
               disabled={!hasEnoughLtc}
             >
               <div className="flex items-center gap-3">
-                <Coins className="h-6 w-6 text-blue-500" />
+                <LitecoinIcon size="lg" />
                 <div className="text-left">
                   <div className="font-medium">Litecoin (LTC)</div>
                   <div className="text-sm text-muted-foreground">

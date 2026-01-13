@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Wallet, Bitcoin, Coins } from "lucide-react";
+import { RefreshCw, Wallet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useCryptoPrices } from "@/hooks/useCryptoPrices";
+import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
 interface WalletBalance {
   balance_btc: number;
@@ -209,7 +210,7 @@ export function WalletBalance() {
             <div className="flex items-center justify-between mb-2 sm:mb-3">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 sm:p-2 bg-orange-500/10 rounded-lg">
-                  <Bitcoin className="h-4 w-4 sm:h-5 sm:w-5 text-orange-500" />
+                  <BitcoinIcon size="sm" />
                 </div>
                 <h4 className="font-medium text-sm sm:text-base">Bitcoin</h4>
               </div>
@@ -235,7 +236,7 @@ export function WalletBalance() {
             <div className="flex items-center justify-between mb-2 sm:mb-3">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 sm:p-2 bg-blue-500/10 rounded-lg">
-                  <Coins className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
+                  <LitecoinIcon size="sm" />
                 </div>
                 <h4 className="font-medium text-sm sm:text-base">Litecoin</h4>
               </div>

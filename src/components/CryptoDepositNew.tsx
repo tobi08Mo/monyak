@@ -5,13 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Bitcoin, Coins, CheckCircle, Clock, AlertCircle, Loader2, X } from "lucide-react";
+import { Copy, CheckCircle, Clock, AlertCircle, Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useCryptoPrices } from "@/hooks/useCryptoPrices";
+import { BitcoinIcon, LitecoinIcon, CryptoIcon } from "@/components/ui/crypto-icons";
 
 interface DepositAddress {
   id: string;
@@ -273,14 +274,12 @@ export function CryptoDepositNew() {
 
   const price = selectedCrypto === 'BTC' ? cryptoPrices.btc : cryptoPrices.ltc;
   const eurPreview = (parseFloat(cryptoAmount) || 0) * price;
-  const CryptoIcon = selectedCrypto === 'BTC' ? Bitcoin : Coins;
-  const iconColor = selectedCrypto === 'BTC' ? 'text-orange-500' : 'text-blue-500';
+  const CurrentCryptoIcon = selectedCrypto === 'BTC' ? BitcoinIcon : LitecoinIcon;
   const bgColor = selectedCrypto === 'BTC' ? 'bg-orange-500/10' : 'bg-blue-500/10';
 
   // Active deposit view
   if (activeDeposit && activeDeposit.status !== 'expired' && activeDeposit.status !== 'cancelled') {
-    const ActiveIcon = activeDeposit.currency === 'BTC' ? Bitcoin : Coins;
-    const activeIconColor = activeDeposit.currency === 'BTC' ? 'text-orange-500' : 'text-blue-500';
+    const ActiveCryptoIcon = activeDeposit.currency === 'BTC' ? BitcoinIcon : LitecoinIcon;
     const activeBgColor = activeDeposit.currency === 'BTC' ? 'bg-orange-500/10' : 'bg-blue-500/10';
 
     return (
@@ -289,7 +288,7 @@ export function CryptoDepositNew() {
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className={`p-1.5 ${activeBgColor} rounded-lg`}>
-                <ActiveIcon className={`h-5 w-5 ${activeIconColor}`} />
+                <ActiveCryptoIcon size="md" />
               </div>
               <span>Aktive Einzahlung</span>
             </div>
@@ -416,7 +415,7 @@ export function CryptoDepositNew() {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <CryptoIcon className={`h-5 w-5 ${iconColor}`} />
+          <CurrentCryptoIcon size="md" />
           Krypto einzahlen
         </CardTitle>
       </CardHeader>
@@ -439,7 +438,7 @@ export function CryptoDepositNew() {
             >
               <RadioGroupItem value="BTC" id="btc-new" className="sr-only" />
               <div className="p-1.5 bg-orange-500/10 rounded">
-                <Bitcoin className="h-4 w-4 text-orange-500" />
+                <BitcoinIcon size="sm" />
               </div>
               <span className="font-medium text-sm">Bitcoin</span>
             </Label>
@@ -454,7 +453,7 @@ export function CryptoDepositNew() {
             >
               <RadioGroupItem value="LTC" id="ltc-new" className="sr-only" />
               <div className="p-1.5 bg-blue-500/10 rounded">
-                <Coins className="h-4 w-4 text-blue-500" />
+                <LitecoinIcon size="sm" />
               </div>
               <span className="font-medium text-sm">Litecoin</span>
             </Label>
@@ -467,7 +466,7 @@ export function CryptoDepositNew() {
             Betrag in {selectedCrypto}
           </Label>
           <div className="relative">
-            <CryptoIcon className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${iconColor}`} />
+            <CurrentCryptoIcon size="sm" className="absolute left-3 top-1/2 transform -translate-y-1/2" />
             <Input
               id="crypto-amount"
               type="number"

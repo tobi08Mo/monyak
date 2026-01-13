@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowDown, ArrowUp, Bitcoin, Coins } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useCryptoPrices } from "@/hooks/useCryptoPrices";
+import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
 interface Transaction {
   id: string;
@@ -114,8 +115,7 @@ export function TransactionHistory() {
                 ? Math.abs(transaction.amount_ltc || 0) 
                 : Math.abs(transaction.amount_btc);
               let cryptoSymbol = isLtcTransaction ? 'LTC' : 'BTC';
-              let IconComponent = isLtcTransaction ? Coins : Bitcoin;
-              let iconColor = isLtcTransaction ? 'text-blue-500' : 'text-orange-500';
+              const CryptoIconComponent = isLtcTransaction ? LitecoinIcon : BitcoinIcon;
 
               const getStatusLabel = (status: string) => {
                 switch (status) {
@@ -200,8 +200,8 @@ export function TransactionHistory() {
                       </div>
                       
                       {cryptoAmount > 0 && (
-                        <div className={`flex items-center gap-0.5 text-[10px] sm:text-xs ${iconColor} justify-end`}>
-                          <IconComponent className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                        <div className="flex items-center gap-0.5 text-[10px] sm:text-xs justify-end">
+                          <CryptoIconComponent size="xs" />
                           <span className="font-mono">
                             {cryptoAmount.toFixed(6)}
                           </span>
