@@ -2,39 +2,31 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, LogOut, Wallet, Settings, Users, Menu, ShoppingBag, MessageCircle, Package, Download, Flag, LayoutGrid, LayoutList, MessagesSquare, Loader2 } from 'lucide-react';
+import { LogOut, Wallet, Settings, Users, Menu, ShoppingBag, MessageCircle, Package, Download, Flag, MessagesSquare, Loader2, Search } from 'lucide-react';
 import ProductModal from '@/components/ProductModal';
 import ShoppingCart from '@/components/ShoppingCart';
 import SellerProfileModal from '@/components/SellerProfileModal';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/hooks/useCart';
-import NewsPanel from '@/components/NewsPanel';
 import { useUserPresence } from '@/hooks/useUserPresence';
 import { useCryptoPrices } from '@/hooks/useCryptoPrices';
-import { ModernHeroSection } from '@/components/ModernHeroSection';
-import { EscrowTrustBanner } from '@/components/EscrowTrustBanner';
-import { ProductCard } from '@/components/ProductCard';
-import { ProductGridSkeleton } from '@/components/ProductCardSkeleton';
-import { SearchAutocomplete } from '@/components/SearchAutocomplete';
 import { ChatModal } from '@/components/ChatModal';
 import { OracleLogo } from '@/components/OracleLogo';
 import { ForumInline } from '@/components/forum/ForumInline';
-import { OnlineUsersMarquee } from '@/components/OnlineUsersMarquee';
-import TelegramAdBanner from '@/components/TelegramAdBanner';
-
 import { ConversationsModal } from '@/components/ConversationsModal';
 import { useChat } from '@/hooks/useChat';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { useUserRole } from '@/hooks/useUserRole';
+import { MarketplaceSidebar } from '@/components/marketplace/MarketplaceSidebar';
+import { ProductCardHorizontal } from '@/components/marketplace/ProductCardHorizontal';
+import { MarketplaceFilters } from '@/components/marketplace/MarketplaceFilters';
+import { Input } from '@/components/ui/input';
 
 import { Product } from '@/types/Product';
 
@@ -52,7 +44,6 @@ const Marketplace = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [subcategories, setSubcategories] = useState<any[]>([]);
-  const [selectedSubcategory, setSelectedSubcategory] = useState('all');
   const [categoryCounts, setCategoryCounts] = useState<{[key: string]: number}>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [btcPrices, setBtcPrices] = useState<{[key: string]: number}>({});
@@ -63,9 +54,9 @@ const Marketplace = () => {
   const [selectedSellerId, setSelectedSellerId] = useState('');
   const [selectedSellerUsername, setSelectedSellerUsername] = useState('');
   const [sellerRatings, setSellerRatings] = useState<Record<string, { average: number; total: number }>>({});
+  const [sellerUsernames, setSellerUsernames] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc'>('newest');
   const [productTypeTab, setProductTypeTab] = useState<'physical' | 'digital' | 'forum'>('digital');
-  const [mobileGridCols, setMobileGridCols] = useState<1 | 2>(2);
   const { cartItems, addToCart, updateQuantity, removeItem, clearCart, getCartItemCount } = useCart();
   
   // Loading and infinite scroll state
@@ -106,7 +97,6 @@ const Marketplace = () => {
     if (!user || (profile?.role !== 'seller' && profile?.role !== 'admin')) return;
     
     try {
-      // Get orders for seller's products that are pending or confirmed (not yet processed)
       const { data: sellerProducts } = await supabase
         .from('products')
         .select('id')
@@ -136,17 +126,15 @@ const Marketplace = () => {
     }
   };
 
-  // Fetch order updates count for buyers (orders with recent status changes)
+  // Fetch order updates count for buyers
   const fetchOrderUpdatesCount = async () => {
     if (!user) return;
     
     try {
-      // Get last seen timestamp from localStorage
       const lastSeenOrdersKey = `lastSeenOrders_${user.id}`;
       const lastSeen = localStorage.getItem(lastSeenOrdersKey);
       const lastSeenDate = lastSeen ? new Date(lastSeen) : new Date(0);
       
-      // Count orders updated after last seen
       const { count, error } = await supabase
         .from('orders')
         .select('*', { count: 'exact', head: true })
@@ -170,12 +158,10 @@ const Marketplace = () => {
     if (!user) return;
     
     try {
-      // Get last seen timestamp from localStorage
       const lastSeenReportsKey = `lastSeenReports_${user.id}`;
       const lastSeen = localStorage.getItem(lastSeenReportsKey);
       const lastSeenDate = lastSeen ? new Date(lastSeen) : new Date(0);
       
-      // Get user's reports
       const { data: reports, error: reportsError } = await supabase
         .from('seller_reports')
         .select('id')
@@ -188,7 +174,6 @@ const Marketplace = () => {
       
       const reportIds = reports.map(r => r.id);
       
-      // Count new admin messages
       const { count, error } = await supabase
         .from('report_messages')
         .select('*', { count: 'exact', head: true })
@@ -212,7 +197,6 @@ const Marketplace = () => {
     fetchOrderUpdatesCount();
     fetchNewReportMessagesCount();
     
-    // Subscribe to order changes for real-time updates
     const channel = supabase
       .channel('seller-orders-notification')
       .on('postgres_changes', 
@@ -307,7 +291,7 @@ const Marketplace = () => {
   useEffect(() => {
     filterProducts();
     calculateCategoryCounts();
-  }, [products, searchTerm, selectedCategory, selectedSubcategory, sortBy, productTypeTab]);
+  }, [products, searchTerm, selectedCategory, sortBy, productTypeTab]);
 
   // Reset displayed products when filtered products change
   useEffect(() => {
@@ -353,16 +337,10 @@ const Marketplace = () => {
     }, 100);
   }, [filteredProducts, displayedProducts.length, ITEMS_PER_PAGE, loadingMore, hasMore]);
 
-  // Reset category and subcategory when switching product type tab
+  // Reset category when switching product type tab
   useEffect(() => {
     setSelectedCategory('all');
-    setSelectedSubcategory('all');
   }, [productTypeTab]);
-
-  // Reset subcategory when category changes
-  useEffect(() => {
-    setSelectedSubcategory('all');
-  }, [selectedCategory]);
 
   const fetchCategories = async () => {
     const { data, error } = await supabase
@@ -377,7 +355,6 @@ const Marketplace = () => {
 
     setCategories(data || []);
 
-    // Also fetch subcategories
     const { data: subData, error: subError } = await supabase
       .from('subcategories')
       .select('*')
@@ -421,6 +398,23 @@ const Marketplace = () => {
     setSellerRatings(map);
   };
 
+  const fetchSellerUsernames = async (sellerIds: string[]) => {
+    if (!sellerIds || sellerIds.length === 0) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('user_id, username')
+      .in('user_id', sellerIds);
+    if (error) {
+      console.error('Error fetching seller usernames:', error);
+      return;
+    }
+    const map: Record<string, string> = {};
+    (data || []).forEach((p: any) => {
+      map[p.user_id] = p.username;
+    });
+    setSellerUsernames(map);
+  };
+
   const fetchProducts = async () => {
     setIsLoading(true);
     const { data, error } = await supabase
@@ -440,7 +434,6 @@ const Marketplace = () => {
       return;
     }
 
-    // Map subcategory names to products
     const productsWithSubcategory = (data || []).map((p: any) => ({
       ...p,
       subcategory_name: p.subcategories?.name || null
@@ -450,6 +443,7 @@ const Marketplace = () => {
     const sellerIds = Array.from(new Set((productsWithSubcategory || []).map((p: any) => p.seller_id)));
     if (sellerIds.length) {
       fetchSellerRatings(sellerIds);
+      fetchSellerUsernames(sellerIds);
     }
     if (currentBtcPrice && productsWithSubcategory) {
       const btcPricesMap: {[key: string]: number} = {};
@@ -471,7 +465,6 @@ const Marketplace = () => {
   };
 
   const calculateCategoryCounts = () => {
-    // Filter products by current product type tab first
     const filteredByType = products.filter(product => 
       (product.product_type || 'physical') === productTypeTab
     );
@@ -503,15 +496,12 @@ const Marketplace = () => {
     // Filter by category or subcategory
     if (selectedCategory !== 'all') {
       if (selectedCategory.startsWith('sub:')) {
-        // Subcategory selected
         const subId = selectedCategory.replace('sub:', '');
         filtered = filtered.filter(product => product.subcategory_id === subId);
       } else if (selectedCategory.startsWith('cat:')) {
-        // Main category selected
         const catName = selectedCategory.replace('cat:', '');
         filtered = filtered.filter(product => product.category === catName);
       } else {
-        // Legacy support for direct category name
         filtered = filtered.filter(product => product.category === selectedCategory);
       }
     }
@@ -530,14 +520,14 @@ const Marketplace = () => {
     setFilteredProducts(filtered);
   };
 
-  const getSelectedCategoryId = () => {
-    const category = categories.find(c => c.name === selectedCategory);
-    return category?.id || '';
-  };
-
-  const getSubcategoriesForSelectedCategory = () => {
-    if (selectedCategory === 'all') return [];
-    return subcategories.filter(s => s.category_id === getSelectedCategoryId());
+  const getCategoryDisplayName = () => {
+    if (selectedCategory === 'all') return 'All';
+    if (selectedCategory.startsWith('cat:')) return selectedCategory.replace('cat:', '');
+    if (selectedCategory.startsWith('sub:')) {
+      const sub = subcategories.find(s => s.id === selectedCategory.replace('sub:', ''));
+      return sub?.name || 'Subcategory';
+    }
+    return selectedCategory;
   };
 
   const openProductModal = (product: Product) => {
@@ -555,7 +545,6 @@ const Marketplace = () => {
       return;
     }
 
-    // Check if product has variants
     const { data: variants } = await supabase
       .from('product_variants')
       .select('id')
@@ -564,7 +553,6 @@ const Marketplace = () => {
       .limit(1);
 
     if (variants && variants.length > 0) {
-      // Product has variants, open modal to select
       toast({
         title: "Variante auswählen",
         description: "Bitte wähle eine Variante im Produktdetail aus.",
@@ -625,8 +613,8 @@ const Marketplace = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-3">
+      <header className="border-b border-border bg-card sticky top-0 z-50">
+        <div className="max-w-[1600px] mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <OracleLogo size="sm" className="cursor-pointer" />
             
@@ -657,7 +645,6 @@ const Marketplace = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => {
-                      // Mark reports as seen
                       if (user) {
                         localStorage.setItem(`lastSeenReports_${user.id}`, new Date().toISOString());
                         setNewReportMessagesCount(0);
@@ -676,7 +663,6 @@ const Marketplace = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => {
-                      // Mark orders as seen
                       if (user) {
                         localStorage.setItem(`lastSeenOrders_${user.id}`, new Date().toISOString());
                         setOrderUpdatesCount(0);
@@ -729,58 +715,22 @@ const Marketplace = () => {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
-        <div className="mb-8">
-          <NewsPanel />
-        </div>
-
-        {/* Modern Hero Section */}
-        <ModernHeroSection 
-          userCount={userCount} 
-          onScrollToProducts={() => {
-            const element = document.getElementById('products-grid');
-            element?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        />
-
-        {/* Telegram Ad Banner */}
-        <TelegramAdBanner />
-
-        {/* Escrow Trust Banner */}
-        <EscrowTrustBanner />
-
-        {/* Feedback Notice */}
-        <div className="mb-4 p-3 bg-muted/50 border border-border rounded-lg text-center">
-          <p className="text-sm text-muted-foreground">
-            Für Vorschläge, Verbesserungen oder Bugs bitte in der{" "}
-            <a 
-              href="https://t.me/+yXmX6a5jYN4wMmU0" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="text-primary hover:underline font-medium"
-            >
-              Gruppe
-            </a>
-            {" "}melden oder privat schreiben:{" "}
-            <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@OracleMarketSupport</a>
-          </p>
-        </div>
-
+      {/* Main Content with Sidebar Layout */}
+      <div className="max-w-[1600px] mx-auto px-4 py-6">
         {/* Product Type Tabs */}
-        <div className="mb-8">
+        <div className="mb-6">
           <Tabs value={productTypeTab} onValueChange={(v) => setProductTypeTab(v as 'physical' | 'digital' | 'forum')} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-lg h-12">
-              <TabsTrigger value="physical" className="flex items-center gap-2 text-sm">
-                <Package className="h-4 w-4" />
-                <span>Produkte</span>
+            <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border">
+              <TabsTrigger value="physical" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Package className="h-3.5 w-3.5" />
+                <span>Products</span>
               </TabsTrigger>
-              <TabsTrigger value="digital" className="flex items-center gap-2 text-sm">
-                <Download className="h-4 w-4" />
+              <TabsTrigger value="digital" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Download className="h-3.5 w-3.5" />
                 <span>Digital</span>
               </TabsTrigger>
-              <TabsTrigger value="forum" className="flex items-center gap-2 text-sm">
-                <MessagesSquare className="h-4 w-4" />
+              <TabsTrigger value="forum" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <MessagesSquare className="h-3.5 w-3.5" />
                 <span>Forum</span>
               </TabsTrigger>
             </TabsList>
@@ -791,169 +741,113 @@ const Marketplace = () => {
         {productTypeTab === 'forum' ? (
           <ForumInline />
         ) : (
-          <>
-            {/* Search and Filter */}
-            <div className="mb-8 space-y-4">
-              {/* Online Users Marquee */}
-              <OnlineUsersMarquee />
-              
-              <div className="flex flex-col gap-3">
-                <SearchAutocomplete
-                  products={products.map(p => ({
-                    id: p.id,
-                    title: p.title,
-                    price: p.price,
-                    image_url: p.image_url,
-                    product_type: p.product_type || 'physical'
-                  }))}
-                  value={searchTerm}
-                  onChange={setSearchTerm}
-                  onSelectProduct={(productId) => {
-                    const product = products.find(p => p.id === productId);
-                    if (product) {
-                      openProductModal(product);
-                    }
-                  }}
-                  placeholder="Produkte suchen..."
-                />
-                <div className="flex flex-wrap gap-3">
-                  <Select value={selectedCategory} onValueChange={(value) => {
-                    setSelectedCategory(value);
-                    setSelectedSubcategory('all');
-                  }}>
-                    <SelectTrigger className="flex-1 min-w-[140px] h-11">
-                      <SelectValue placeholder="Kategorie" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[320px] overflow-y-auto">
-                      <SelectItem value="all">
-                        Alle ({categoryCounts.all || 0})
-                      </SelectItem>
-                      {categories
-                        .filter((category) => category.product_type === productTypeTab)
-                        .map((category) => {
-                          const categorySubs = subcategories.filter(s => s.category_id === category.id);
-                          return (
-                            <React.Fragment key={category.id}>
-                              <SelectItem value={`cat:${category.name}`} className="font-medium">
-                                {category.name} ({categoryCounts[category.name] || 0})
-                              </SelectItem>
-                              {categorySubs.map((sub) => (
-                                <SelectItem key={sub.id} value={`sub:${sub.id}`} className="pl-6 text-muted-foreground">
-                                  ↳ {sub.name}
-                                </SelectItem>
-                              ))}
-                            </React.Fragment>
-                          );
-                        })}
-                    </SelectContent>
-                  </Select>
-                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                    <SelectTrigger className="flex-1 h-11">
-                      <SelectValue placeholder="Sortieren" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="newest">Neueste</SelectItem>
-                      <SelectItem value="price-asc">Preis ↑</SelectItem>
-                      <SelectItem value="price-desc">Preis ↓</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  {/* Mobile Grid Toggle */}
-                  <div className="flex md:hidden border border-border rounded-md overflow-hidden">
-                    <Button
-                      variant={mobileGridCols === 1 ? "default" : "ghost"}
-                      size="icon"
-                      className="h-11 w-11 rounded-none"
-                      onClick={() => setMobileGridCols(1)}
-                    >
-                      <LayoutList className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant={mobileGridCols === 2 ? "default" : "ghost"}
-                      size="icon"
-                      className="h-11 w-11 rounded-none border-l border-border"
-                      onClick={() => setMobileGridCols(2)}
-                    >
-                      <LayoutGrid className="h-4 w-4" />
-                    </Button>
-                  </div>
+          <div className="flex gap-6">
+            {/* Sidebar */}
+            <MarketplaceSidebar
+              categories={categories}
+              subcategories={subcategories}
+              categoryCounts={categoryCounts}
+              selectedCategory={selectedCategory}
+              onCategorySelect={setSelectedCategory}
+              productTypeTab={productTypeTab}
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+            />
+
+            {/* Main Content */}
+            <main className="flex-1 min-w-0">
+              {/* Mobile Search */}
+              <div className="lg:hidden mb-4">
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="Search products..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="h-10 bg-card border-border pl-3 pr-10"
+                  />
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
                 </div>
               </div>
-            </div>
 
-            {/* Products Grid with Modern Cards */}
-            {isLoading ? (
-              <ProductGridSkeleton count={ITEMS_PER_PAGE} mobileGridCols={mobileGridCols} />
-            ) : (
-              <>
-                <div id="products-grid" className={`grid ${mobileGridCols === 1 ? 'grid-cols-1' : 'grid-cols-2'} md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6`}>
-                  {displayedProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      sellerRating={sellerRatings[product.seller_id]}
-                      onProductClick={openProductModal}
-                      onAddToCart={handleAddToCart}
-                      onViewSeller={handleViewSellerProfile}
-                      onStartChat={(p) => {
-                        setSelectedChatProduct(p);
-                        setChatModalOpen(true);
-                      }}
-                      isOwner={user?.id === product.seller_id}
-                    />
+              {/* Filters */}
+              <MarketplaceFilters
+                sortBy={sortBy}
+                onSortChange={setSortBy}
+                selectedCategory={selectedCategory}
+                categoryName={getCategoryDisplayName()}
+              />
+
+              {/* Products List */}
+              {isLoading ? (
+                <div className="space-y-4">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-36 bg-card border border-border rounded-lg animate-pulse" />
                   ))}
                 </div>
-
-                {/* Infinite Scroll Loader */}
-                {hasMore && (
-                  <div 
-                    ref={observerRef} 
-                    className="flex justify-center items-center py-8"
-                  >
-                    {loadingMore && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span className="text-sm">Lade mehr...</span>
-                      </div>
-                    )}
+              ) : (
+                <>
+                  <div className="space-y-3">
+                    {displayedProducts.map((product) => (
+                      <ProductCardHorizontal
+                        key={product.id}
+                        product={product}
+                        sellerRating={sellerRatings[product.seller_id]}
+                        sellerUsername={sellerUsernames[product.seller_id]}
+                        onProductClick={openProductModal}
+                        onViewSeller={handleViewSellerProfile}
+                        isOwner={user?.id === product.seller_id}
+                        btcPrice={btcPrices[product.id]}
+                        ltcPrice={ltcPrices[product.id]}
+                      />
+                    ))}
                   </div>
-                )}
 
-                {/* Products count */}
-                {!hasMore && displayedProducts.length > 0 && (
-                  <div className="text-center py-6">
-                    <p className="text-sm text-muted-foreground">
-                      {displayedProducts.length} von {filteredProducts.length} Produkten angezeigt
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
+                  {/* Infinite Scroll Loader */}
+                  {hasMore && (
+                    <div 
+                      ref={observerRef} 
+                      className="flex justify-center items-center py-8"
+                    >
+                      {loadingMore && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                          <span className="text-sm">Loading more...</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-            {!isLoading && filteredProducts.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Keine Produkte gefunden.</p>
-              </div>
-            )}
-          </>
+                  {!hasMore && displayedProducts.length > 0 && (
+                    <div className="text-center py-6">
+                      <p className="text-sm text-muted-foreground">
+                        {displayedProducts.length} of {filteredProducts.length} products shown
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {!isLoading && filteredProducts.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">No products found.</p>
+                </div>
+              )}
+            </main>
+          </div>
         )}
-      </main>
+      </div>
 
       {/* Product Modal */}
       <ProductModal
         product={selectedProduct}
         open={modalOpen}
         onOpenChange={setModalOpen}
-        onStartChat={(product) => {
-          setSelectedChatProduct(product);
-          setChatModalOpen(true);
-          setModalOpen(false);
-        }}
       />
 
       {/* Shopping Cart */}
-      <ShoppingCart
-        open={cartOpen}
+      <ShoppingCart 
+        open={cartOpen} 
         onOpenChange={setCartOpen}
         cartItems={cartItems}
         onUpdateQuantity={updateQuantity}
@@ -967,44 +861,25 @@ const Marketplace = () => {
         onOpenChange={setSellerProfileOpen}
         sellerId={selectedSellerId}
         sellerUsername={selectedSellerUsername}
-        onProductClick={(productId) => {
-          const product = products.find(p => p.id === productId);
-          if (product) {
-            openProductModal(product);
-          }
-        }}
       />
+
+      {/* Chat Modal */}
+      {selectedChatProduct && (
+        <ChatModal
+          open={chatModalOpen}
+          onOpenChange={setChatModalOpen}
+          sellerId={selectedChatProduct.seller_id}
+          productId={selectedChatProduct.id}
+          productTitle={selectedChatProduct.title}
+        />
+      )}
 
       {/* Conversations Modal */}
       <ConversationsModal
         open={conversationsModalOpen}
         onOpenChange={setConversationsModalOpen}
-        onSelectConversation={(conversation) => {
-          setSelectedConversation(conversation);
-          setChatModalOpen(true);
-          setConversationsModalOpen(false);
-        }}
+        onSelectConversation={(conv) => setSelectedConversation(conv)}
       />
-
-      {/* Chat Modal */}
-      {(selectedChatProduct || selectedConversation) && (
-        <ChatModal
-          open={chatModalOpen}
-          onOpenChange={(open) => {
-            setChatModalOpen(open);
-            if (!open) {
-              setSelectedChatProduct(null);
-              setSelectedConversation(null);
-            }
-          }}
-          productId={selectedChatProduct?.id || selectedConversation?.product_id}
-          sellerId={selectedChatProduct?.seller_id || selectedConversation?.seller_id}
-          productTitle={selectedChatProduct?.title || selectedConversation?.product_title}
-          sellerUsername={selectedConversation?.other_user_username}
-          conversationId={selectedConversation?.id}
-          conversationStatus={selectedConversation?.status}
-        />
-      )}
     </div>
   );
 };
