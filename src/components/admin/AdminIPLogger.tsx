@@ -73,12 +73,11 @@ const AdminIPLogger = () => {
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const fetchVisits = async () => {
-    // First get visits
+    // Fetch all visits (no limit for comprehensive overview)
     const { data: visitsData, error } = await supabase
       .from('page_visits')
       .select('*')
-      .order('visited_at', { ascending: false })
-      .limit(500);
+      .order('visited_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching visits:', error);
@@ -115,7 +114,22 @@ const AdminIPLogger = () => {
       username: v.user_id ? usernameMap[v.user_id] || null : null
     }));
 
-    setVisits(visitsWithUsername as PageVisit[]);
+    // Deduplicate: show each IP only once per login status (logged in vs not logged in)
+    // Keep the most recent visit for each IP + login status combination
+    const seenKeys = new Set<string>();
+    const deduplicatedVisits = visitsWithUsername.filter(visit => {
+      // Key: IP + whether user is logged in or not
+      const loginStatus = visit.user_id ? 'logged_in' : 'not_logged_in';
+      const key = `${visit.ip_address}_${loginStatus}`;
+      
+      if (seenKeys.has(key)) {
+        return false;
+      }
+      seenKeys.add(key);
+      return true;
+    });
+
+    setVisits(deduplicatedVisits as PageVisit[]);
     setIsLoading(false);
   };
 
@@ -457,7 +471,7 @@ const AdminIPLogger = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredVisits.slice(0, 100).map((visit) => (
+                  filteredVisits.map((visit) => (
                     <TableRow 
                       key={visit.id}
                       className={visit.is_suspicious ? 'bg-red-500/5' : ''}
