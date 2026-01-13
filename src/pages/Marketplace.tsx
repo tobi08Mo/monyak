@@ -532,8 +532,8 @@ const Marketplace = () => {
   };
 
   const openProductModal = (product: Product) => {
-    setSelectedProduct(product);
-    setModalOpen(true);
+    // Navigate to product page instead of opening modal
+    navigate(`/product/${product.id}`);
   };
 
   const handleAddToCart = async (product: Product) => {
