@@ -13,6 +13,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Marketplace from "./pages/Marketplace";
+import ProductPage from "./pages/Product";
 import AdminPanel from "./pages/AdminPanel";
 import SellerDashboard from "./pages/SellerDashboard";
 import Wallet from "./pages/Wallet";
@@ -43,6 +44,11 @@ const App = () => (
                   <Route path="/marketplace" element={
                     <ProtectedRoute>
                       <Marketplace />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/product/:productId" element={
+                    <ProtectedRoute>
+                      <ProductPage />
                     </ProtectedRoute>
                   } />
                   <Route path="/admin" element={
