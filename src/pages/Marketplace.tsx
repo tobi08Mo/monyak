@@ -26,6 +26,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { MarketplaceSidebar } from '@/components/marketplace/MarketplaceSidebar';
 import { ProductCardHorizontal } from '@/components/marketplace/ProductCardHorizontal';
 import { MarketplaceFilters } from '@/components/marketplace/MarketplaceFilters';
+import { MobileCategorySheet } from '@/components/marketplace/MobileCategorySheet';
 import { Input } from '@/components/ui/input';
 
 import { Product } from '@/types/Product';
@@ -756,15 +757,23 @@ const Marketplace = () => {
 
             {/* Main Content */}
             <main className="flex-1 min-w-0">
-              {/* Mobile Search */}
-              <div className="lg:hidden mb-4">
-                <div className="relative">
+              {/* Mobile Search & Category Filter */}
+              <div className="lg:hidden mb-4 flex gap-2">
+                <MobileCategorySheet
+                  categories={categories}
+                  subcategories={subcategories}
+                  categoryCounts={categoryCounts}
+                  selectedCategory={selectedCategory}
+                  onCategorySelect={setSelectedCategory}
+                  productTypeTab={productTypeTab}
+                />
+                <div className="relative flex-1">
                   <Input
                     type="text"
-                    placeholder="Search products..."
+                    placeholder="Suchen..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="h-10 bg-card border-border pl-3 pr-10"
+                    className="h-9 bg-card border-border pl-3 pr-10"
                   />
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
                 </div>
