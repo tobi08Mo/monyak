@@ -2,31 +2,26 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronRight } from 'lucide-react';
-
 interface MarketplaceFiltersProps {
   sortBy: 'newest' | 'price-asc' | 'price-desc';
   onSortChange: (value: 'newest' | 'price-asc' | 'price-desc') => void;
   selectedCategory: string;
   categoryName?: string;
 }
-
 export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
   sortBy,
   onSortChange,
   selectedCategory,
-  categoryName,
+  categoryName
 }) => {
-  return (
-    <div className="space-y-4 mb-6">
+  return <div className="space-y-4 mb-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Market</span>
-        {categoryName && categoryName !== 'all' && (
-          <>
+        {categoryName && categoryName !== 'all' && <>
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
             <span className="text-primary">{categoryName}</span>
-          </>
-        )}
+          </>}
       </div>
 
       {/* Filters Row */}
@@ -54,7 +49,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           </SelectContent>
         </Select>
 
-        <Select value={sortBy} onValueChange={(v) => onSortChange(v as any)}>
+        <Select value={sortBy} onValueChange={v => onSortChange(v as any)}>
           <SelectTrigger className="w-32 h-9 bg-card border-border">
             <SelectValue placeholder="Sort" />
           </SelectTrigger>
@@ -65,14 +60,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           </SelectContent>
         </Select>
 
-        <Button 
-          variant="default" 
-          size="sm" 
-          className="h-9 px-6 ml-auto"
-        >
-          Filter
-        </Button>
+        
       </div>
-    </div>
-  );
+    </div>;
 };
