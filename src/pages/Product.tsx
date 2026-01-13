@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Bitcoin, Coins, Minus, Plus, ShoppingCart, MessageCircle, Share2, Star, User, Calendar, Package, Loader2 } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, ShoppingCart, MessageCircle, Share2, Star, User, Calendar, Package, Loader2 } from 'lucide-react';
+import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/contexts/AuthContext';
@@ -377,14 +378,14 @@ const ProductPage: React.FC = () => {
               </div>
               <div className="flex flex-wrap gap-4">
                 {btcAmount && (
-                  <div className="flex items-center text-orange-500">
-                    <Bitcoin className="h-5 w-5 mr-1" />
+                  <div className="flex items-center gap-1">
+                    <BitcoinIcon size="md" />
                     <span>₿{btcAmount.toFixed(8)}</span>
                   </div>
                 )}
                 {ltcAmount && (
-                  <div className="flex items-center text-blue-500">
-                    <Coins className="h-5 w-5 mr-1" />
+                  <div className="flex items-center gap-1">
+                    <LitecoinIcon size="md" />
                     <span>Ł{ltcAmount.toFixed(8)}</span>
                   </div>
                 )}
