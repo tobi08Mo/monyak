@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Bitcoin, Coins, Euro, RefreshCw, X, CheckCircle2, PartyPopper } from "lucide-react";
+import { Copy, Euro, RefreshCw, X, CheckCircle2, PartyPopper } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -461,11 +462,11 @@ export function DepositRequest() {
             <div className="flex items-center gap-2">
               {cryptoName === "bitcoin" ? (
                 <div className="p-1.5 bg-orange-500/10 rounded-lg">
-                  <Bitcoin className="h-4 w-4 sm:h-5 sm:w-5 text-orange-500" />
+                  <BitcoinIcon size="sm" />
                 </div>
               ) : (
                 <div className="p-1.5 bg-blue-500/10 rounded-lg">
-                  <Coins className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
+                  <LitecoinIcon size="sm" />
                 </div>
               )}
               <span className="text-base sm:text-lg">Aktive Einzahlung</span>
@@ -623,7 +624,7 @@ export function DepositRequest() {
             }`}>
               <RadioGroupItem value="bitcoin" id="bitcoin" className="sr-only" />
               <Label htmlFor="bitcoin" className="flex flex-col items-center gap-1.5 cursor-pointer">
-                <Bitcoin className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500" />
+                <BitcoinIcon size="md" />
                 <span className="text-xs sm:text-sm font-medium">Bitcoin</span>
               </Label>
             </div>
@@ -634,7 +635,7 @@ export function DepositRequest() {
             }`}>
               <RadioGroupItem value="litecoin" id="litecoin" className="sr-only" />
               <Label htmlFor="litecoin" className="flex flex-col items-center gap-1.5 cursor-pointer">
-                <Coins className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500" />
+                <LitecoinIcon size="md" />
                 <span className="text-xs sm:text-sm font-medium">Litecoin</span>
               </Label>
             </div>
@@ -711,9 +712,9 @@ export function DepositRequest() {
                 </p>
                 <div className="flex items-center justify-center gap-2 text-2xl font-bold text-primary">
                   {successDialog?.currency === 'BTC' ? (
-                    <Bitcoin className="h-6 w-6 text-orange-500" />
+                    <BitcoinIcon size="lg" />
                   ) : (
-                    <Coins className="h-6 w-6 text-blue-500" />
+                    <LitecoinIcon size="lg" />
                   )}
                   <span>{successDialog?.amount.toFixed(8)} {successDialog?.currency}</span>
                 </div>

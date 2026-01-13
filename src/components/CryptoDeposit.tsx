@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Bitcoin, Coins, Shield } from "lucide-react";
+import { Copy, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
 export function CryptoDeposit() {
   const { toast } = useToast();
@@ -36,9 +37,9 @@ export function CryptoDeposit() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {selectedCrypto === "bitcoin" ? (
-            <Bitcoin className="h-5 w-5 text-orange-500" />
+            <BitcoinIcon size="md" />
           ) : selectedCrypto === "litecoin" ? (
-            <Coins className="h-5 w-5 text-gray-500" />
+            <LitecoinIcon size="md" />
           ) : (
             <Shield className="h-5 w-5 text-purple-500" />
           )}
@@ -59,14 +60,14 @@ export function CryptoDeposit() {
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="bitcoin" id="bitcoin" />
               <Label htmlFor="bitcoin" className="flex items-center gap-2 cursor-pointer">
-                <Bitcoin className="h-4 w-4 text-orange-500" />
+                <BitcoinIcon size="sm" />
                 Bitcoin (BTC)
               </Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="litecoin" id="litecoin" />
               <Label htmlFor="litecoin" className="flex items-center gap-2 cursor-pointer">
-                <Coins className="h-4 w-4 text-gray-500" />
+                <LitecoinIcon size="sm" />
                 Litecoin (LTC)
               </Label>
             </div>
