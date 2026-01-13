@@ -33,32 +33,9 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
 
   return (
     <div 
-      className="relative flex gap-4 p-4 border border-border rounded-lg hover:border-primary/30 transition-all cursor-pointer group overflow-hidden"
+      className="flex gap-4 p-4 bg-card border border-border rounded-lg hover:border-border/80 transition-all cursor-pointer group"
       onClick={() => onProductClick(product)}
     >
-      {/* Animated diagonal stripes background */}
-      <div className="absolute inset-0 opacity-[0.08] pointer-events-none">
-        <div 
-          className="absolute inset-0"
-          style={{
-            background: `repeating-linear-gradient(
-              -45deg,
-              transparent,
-              transparent 20px,
-              hsl(var(--primary)) 20px,
-              hsl(var(--primary)) 22px,
-              transparent 22px,
-              transparent 42px,
-              hsl(var(--foreground)) 42px,
-              hsl(var(--foreground)) 44px
-            )`,
-            backgroundSize: '200% 200%',
-            animation: 'diagonal-slide 20s linear infinite',
-          }}
-        />
-      </div>
-      {/* Card background */}
-      <div className="absolute inset-0 bg-card -z-10" />
       {/* Image */}
       <div className="relative w-32 h-32 shrink-0 rounded-md overflow-hidden bg-muted">
         {product.image_url ? (
