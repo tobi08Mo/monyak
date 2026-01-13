@@ -13,6 +13,7 @@ interface Transaction {
   transaction_direction: string | null;
   amount_eur: number;
   amount_btc: number;
+  amount_ltc: number | null;
   status: string;
   description: string;
   created_at: string;
@@ -104,17 +105,17 @@ export function TransactionHistory() {
               const isIncoming = transaction.transaction_direction === 'incoming' || transaction.type === 'deposit';
               const isOutgoing = transaction.transaction_direction === 'outgoing' || transaction.type === 'purchase';
               
-              let cryptoAmount = transaction.amount_btc;
-              let cryptoSymbol = 'BTC';
-              let IconComponent = Bitcoin;
-              let iconColor = 'text-orange-500';
+              // Determine if this is LTC or BTC based on amount_ltc presence or description
+              const isLtcTransaction = (transaction.amount_ltc && Math.abs(transaction.amount_ltc) > 0) ||
+                transaction.description?.toLowerCase().includes('ltc') || 
+                transaction.description?.toLowerCase().includes('litecoin');
               
-              if (transaction.description?.toLowerCase().includes('ltc') || 
-                  transaction.description?.toLowerCase().includes('litecoin')) {
-                cryptoSymbol = 'LTC';
-                IconComponent = Coins;
-                iconColor = 'text-blue-500';
-              }
+              let cryptoAmount = isLtcTransaction 
+                ? Math.abs(transaction.amount_ltc || 0) 
+                : Math.abs(transaction.amount_btc);
+              let cryptoSymbol = isLtcTransaction ? 'LTC' : 'BTC';
+              let IconComponent = isLtcTransaction ? Coins : Bitcoin;
+              let iconColor = isLtcTransaction ? 'text-blue-500' : 'text-orange-500';
 
               const getStatusLabel = (status: string) => {
                 switch (status) {
