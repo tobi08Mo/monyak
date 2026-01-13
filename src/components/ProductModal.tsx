@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Bitcoin, ShoppingCart, User, Coins, Minus, Plus, MessageCircle, Share2, Star, ChevronDown } from 'lucide-react';
+import { ShoppingCart, User, Minus, Plus, MessageCircle, Share2, Star, ChevronDown } from 'lucide-react';
+import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/contexts/AuthContext';
@@ -344,14 +345,14 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
           </div>
           <div className="flex flex-col sm:flex-row gap-1 sm:gap-4">
             {btcPrice && btcAmount && (
-              <div className="flex items-center text-sm sm:text-lg text-orange-500">
-                <Bitcoin className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2" />
+              <div className="flex items-center text-sm sm:text-lg gap-1">
+                <BitcoinIcon size="sm" />
                 <span>₿{btcAmount.toFixed(8)}</span>
               </div>
             )}
             {ltcPrice && ltcAmount && (
-              <div className="flex items-center text-sm sm:text-lg text-blue-500">
-                <Coins className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2" />
+              <div className="flex items-center text-sm sm:text-lg gap-1">
+                <LitecoinIcon size="sm" />
                 <span>Ł{ltcAmount.toFixed(8)}</span>
               </div>
             )}
