@@ -16,7 +16,7 @@ export const SpotlightEffect: React.FC = () => {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
       {/* Primary spotlight */}
       <div
         className="absolute w-[600px] h-[600px] rounded-full opacity-[0.07] blur-[120px] transition-all duration-[8000ms] ease-in-out"
