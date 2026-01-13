@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Star, Eye, ShoppingCart, Package } from 'lucide-react';
+import { Package } from 'lucide-react';
 import { Product } from '@/types/Product';
 import { cn } from '@/lib/utils';
 
@@ -27,12 +27,7 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  // Mock data for demo - these would come from real data
-  const openOrders = Math.floor(Math.random() * 200);
-  const maxOrders = 200;
-  const stockGrams = (product.stock * 10).toFixed(1);
-  const sales = Math.floor(Math.random() * 100);
-  const views = Math.floor(Math.random() * 5000);
+  // Calculate age from creation date
   const ageDays = Math.floor((Date.now() - new Date(product.created_at).getTime()) / (1000 * 60 * 60 * 24));
   const ageDisplay = ageDays > 30 ? `${Math.floor(ageDays / 30)} Months` : `${ageDays} Days`;
 
@@ -83,7 +78,7 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
         </h3>
 
         {/* Subtitle / Description */}
-        <p className="text-muted-foreground text-xs mb-2 line-clamp-1">
+        <p className="text-muted-foreground text-xs mb-2 line-clamp-2">
           {product.description || product.category}
         </p>
 
@@ -102,38 +97,27 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
             </button>
           </span>
           
-          {sellerRating && (
+          {sellerRating && sellerRating.total > 0 && (
             <Badge variant="secondary" className="text-xs h-5 px-1.5 gap-1">
-              {sellerRating.average.toFixed(0)}
+              ★ {sellerRating.average.toFixed(1)} ({sellerRating.total})
             </Badge>
           )}
           
-          <Badge variant="outline" className="text-xs h-5 px-1.5 text-green-500 border-green-500/30">
-            0/20 Disputes
-          </Badge>
-          
           <Badge variant="secondary" className="text-xs h-5 px-1.5">
-            Established Vendor
+            {product.product_type === 'digital' ? 'Digital' : 'Physical'}
           </Badge>
         </div>
 
-        {/* Stats */}
+        {/* Real Stats Only */}
         <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-          <div>
-            <span className="text-foreground">Open Orders:</span> {openOrders}/{maxOrders}
-          </div>
           <div>
             <span className="text-foreground">Stock:</span> {product.stock} units
           </div>
           <div>
-            <span className="text-foreground">Sales:</span> {sales}
+            <span className="text-foreground">Category:</span> {product.category}
           </div>
           <div>
             <span className="text-foreground">Age:</span> {ageDisplay}
-          </div>
-          <div className="flex items-center gap-1">
-            <Eye className="h-3 w-3" />
-            <span>{views}</span>
           </div>
         </div>
       </div>
@@ -142,7 +126,7 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
       <div className="shrink-0 text-right flex flex-col items-end justify-between">
         <div>
           <div className="text-foreground font-medium">
-            From: €{product.price.toFixed(2)}
+            €{product.price.toFixed(2)}
           </div>
           {btcPrice && (
             <div className="text-xs text-muted-foreground flex items-center gap-1 justify-end">
@@ -158,10 +142,16 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
           )}
         </div>
         
-        <div className="text-xs text-muted-foreground mt-2 space-y-0.5">
-          <div><span className="text-foreground">Origin:</span> Germany</div>
-          <div><span className="text-foreground">Ships To:</span> Worldwide</div>
-        </div>
+        {product.stock === 0 && (
+          <Badge variant="destructive" className="text-xs">
+            Ausverkauft
+          </Badge>
+        )}
+        {product.stock > 0 && product.stock <= 5 && (
+          <Badge className="text-xs bg-yellow-500/20 text-yellow-500 border-yellow-500/30">
+            Nur noch {product.stock}
+          </Badge>
+        )}
       </div>
     </div>
   );
