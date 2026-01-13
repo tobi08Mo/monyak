@@ -214,11 +214,20 @@ Deno.serve(async (req) => {
 
         // Update status based on confirmations
         if (confirmations >= deposit.required_confirmations) {
-          // Transaction confirmed - credit the user
+          // Transaction confirmed - credit the user with 10% fee
           const price = deposit.currency === 'BTC' ? prices.btc : prices.ltc;
-          const eurValue = receivedCrypto * price;
+          const eurValueTotal = receivedCrypto * price;
+          
+          // Calculate 10% fee
+          const FEE_PERCENT = 0.10;
+          const feeCrypto = receivedCrypto * FEE_PERCENT;
+          const feeEur = eurValueTotal * FEE_PERCENT;
+          const netCrypto = receivedCrypto - feeCrypto;
+          const netEur = eurValueTotal - feeEur;
 
-          console.log(`   ✅ Confirmed! Crediting ${receivedCrypto} ${deposit.currency} (€${eurValue.toFixed(2)})`);
+          console.log(`   ✅ Confirmed! Total: ${receivedCrypto} ${deposit.currency} (€${eurValueTotal.toFixed(2)})`);
+          console.log(`   💸 Fee: ${feeCrypto.toFixed(8)} ${deposit.currency} (€${feeEur.toFixed(2)}) - 10%`);
+          console.log(`   💰 Net: ${netCrypto.toFixed(8)} ${deposit.currency} (€${netEur.toFixed(2)})`);
 
           // Get current wallet balance
           const { data: wallet } = await supabase
@@ -233,13 +242,13 @@ Deno.serve(async (req) => {
           const currentBalance = wallet?.[balanceField] || 0;
           const currentDeposited = wallet?.[depositedField] || 0;
 
-          // Update wallet balance
+          // Update wallet balance (only net amount after fee)
           await supabase
             .from('wallet_balances')
             .upsert({
               user_id: deposit.user_id,
-              [balanceField]: currentBalance + receivedCrypto,
-              [depositedField]: currentDeposited + receivedCrypto
+              [balanceField]: currentBalance + netCrypto,
+              [depositedField]: currentDeposited + netCrypto
             }, { onConflict: 'user_id' });
 
           // Update deposit status
@@ -254,7 +263,7 @@ Deno.serve(async (req) => {
             })
             .eq('id', deposit.id);
 
-          // Create transaction record
+          // Create deposit transaction record (showing gross amount)
           await supabase
             .from('transactions')
             .insert({
@@ -262,22 +271,55 @@ Deno.serve(async (req) => {
               type: 'deposit',
               amount_btc: deposit.currency === 'BTC' ? receivedCrypto : 0,
               amount_ltc: deposit.currency === 'LTC' ? receivedCrypto : 0,
-              amount_eur: eurValue,
+              amount_eur: eurValueTotal,
               status: 'completed',
               btc_tx_hash: txHash,
               description: `${deposit.currency} Einzahlung: ${receivedCrypto.toFixed(8)} ${deposit.currency}`
             });
 
-          // Create processed deposit record
+          // Create fee transaction record (visible in history)
+          await supabase
+            .from('transactions')
+            .insert({
+              user_id: deposit.user_id,
+              type: 'fee',
+              amount_btc: deposit.currency === 'BTC' ? -feeCrypto : 0,
+              amount_ltc: deposit.currency === 'LTC' ? -feeCrypto : 0,
+              amount_eur: -feeEur,
+              status: 'completed',
+              btc_tx_hash: txHash,
+              description: `Einzahlungsgebühr (10%): -${feeCrypto.toFixed(8)} ${deposit.currency}`
+            });
+
+          // Create processed deposit record (net amount)
           await supabase
             .from('processed_deposits')
             .insert({
               tx_hash: txHash,
               currency: deposit.currency,
-              amount_crypto: receivedCrypto,
-              amount_eur: eurValue,
+              amount_crypto: netCrypto,
+              amount_eur: netEur,
               user_id: deposit.user_id
             });
+
+          // Update admin fee address balance (track the 10% fee)
+          const { data: adminFeeAddress } = await supabase
+            .from('admin_fee_addresses')
+            .select('id, balance')
+            .eq('currency', deposit.currency)
+            .maybeSingle();
+          
+          if (adminFeeAddress) {
+            await supabase
+              .from('admin_fee_addresses')
+              .update({ 
+                balance: (adminFeeAddress.balance || 0) + feeCrypto,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', adminFeeAddress.id);
+            
+            console.log(`   📊 Admin fee balance updated: +${feeCrypto.toFixed(8)} ${deposit.currency}`);
+          }
 
           processedCount++;
           
