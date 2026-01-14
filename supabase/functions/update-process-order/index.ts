@@ -353,6 +353,64 @@ serve(async (req) => {
       }
     }
 
+    // Send Telegram notification for new order
+    try {
+      const { data: buyerProfile } = await supabase
+        .from('profiles')
+        .select('username')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      // Get seller usernames
+      const sellerIds = Object.keys(sellerTotals);
+      const { data: sellerProfiles } = await supabase
+        .from('profiles')
+        .select('user_id, username')
+        .in('user_id', sellerIds);
+
+      const sellerUsernames = sellerProfiles?.map(p => p.username) || [];
+
+      // Get product details for notification
+      const productDetails: { title: string; quantity: number; price: number }[] = [];
+      for (const it of items) {
+        const { data: product } = await supabase
+          .from('products')
+          .select('title, price')
+          .eq('id', it.id)
+          .maybeSingle();
+        if (product) {
+          productDetails.push({
+            title: product.title,
+            quantity: it.quantity,
+            price: Number(product.price) * it.quantity
+          });
+        }
+      }
+
+      // Call send-telegram-notification function
+      const telegramPayload = {
+        orderId: order.id,
+        buyerUsername: buyerProfile?.username || 'Unknown',
+        sellerUsernames,
+        amountCrypto: totalCrypto,
+        currency: method.toUpperCase() as 'BTC' | 'LTC',
+        amountEur: totalEUR,
+        products: productDetails,
+        useEscrow
+      };
+
+      console.log('Sending Telegram notification:', telegramPayload);
+
+      await supabase.functions.invoke('send-telegram-notification', {
+        body: telegramPayload
+      });
+
+      console.log('Telegram notification sent successfully');
+    } catch (telegramError) {
+      // Don't fail the order if Telegram notification fails
+      console.error('Failed to send Telegram notification:', telegramError);
+    }
+
     return new Response(JSON.stringify({ ok: true, orderId: order.id, useEscrow }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
