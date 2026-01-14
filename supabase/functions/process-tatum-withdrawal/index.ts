@@ -184,17 +184,18 @@ serve(async (req) => {
       .eq('currency', currency)
       .single()
 
-    const minWithdrawal = feeData?.min_withdrawal_eur || (currency === 'BTC' ? 10 : 5)
-    const feePercent = feeData?.fee_percent || 1.5
-    const networkFee = feeData?.network_fee_eur || (currency === 'BTC' ? 2.5 : 0.5)
+    // DB fields: min_amount_eur, base_fee_eur, percentage_fee (decimal e.g. 0.01 = 1%)
+    const minWithdrawal = feeData?.min_amount_eur || (currency === 'BTC' ? 20 : 5)
+    const baseFee = feeData?.base_fee_eur || (currency === 'BTC' ? 2 : 1)
+    const percentFeeRate = feeData?.percentage_fee || 0.01 // Already decimal
 
     if (amountEur < minWithdrawal) {
       throw new Error(`Minimum withdrawal is €${minWithdrawal}`)
     }
 
-    // Calculate fees
-    const percentFee = amountEur * (feePercent / 100)
-    const totalFee = percentFee + networkFee
+    // Calculate fees: base_fee + (amount * percentage_fee)
+    const percentFee = amountEur * percentFeeRate
+    const totalFee = baseFee + percentFee
     const netAmountEur = amountEur - totalFee
 
     // Get crypto prices
