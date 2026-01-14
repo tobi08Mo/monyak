@@ -237,6 +237,7 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
   // Calculate max withdrawal based on balance, limits, and pool liquidity
   // IMPORTANT: Backend requires the user's balance to cover the GROSS EUR amount.
+  // We apply a 1% buffer to account for price fluctuations between UI and backend.
   const getMaxWithdrawal = () => {
     if (!balance || !limits || !fees.length) return 0;
 
@@ -248,8 +249,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
 
-    // Max gross EUR based on user's crypto balance
-    const maxGrossFromBalance = currentBalance * cryptoPrice;
+    // Max gross EUR based on user's crypto balance (with 1% buffer for price fluctuation)
+    const maxGrossFromBalance = currentBalance * cryptoPrice * 0.99;
 
     // Pool liquidity limit (pool must cover NET payout + network fee); keep 5% safety buffer
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
