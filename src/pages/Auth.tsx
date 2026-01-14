@@ -1,20 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import SignInForm from '@/components/auth/SignInForm';
 import { OracleLogo } from '@/components/OracleLogo';
 import { BlinkingOracleEye } from '@/components/BlinkingOracleEye';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { MessageCircle, Users, Shield } from 'lucide-react';
 import SplashScreen from '@/components/SplashScreen';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
-
 const Auth = () => {
   const {
     user,
     signIn,
     loading
   } = useAuth();
+  const { t } = useLanguage();
   const {
     toast
   } = useToast();
@@ -67,7 +69,12 @@ const Auth = () => {
         <div className="animate-spin rounded-full h-16 w-16 border-2 border-primary border-t-transparent"></div>
       </div>;
   }
-  return <div className="min-h-screen flex" style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
+  return <div className="min-h-screen flex relative" style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
+      {/* Language Toggle - Fixed Position */}
+      <div className="absolute top-4 right-4 z-50">
+        <LanguageToggle variant="icon" />
+      </div>
+
       {/* Left side - Branding */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-card">
         {/* Subtle pattern overlay */}
@@ -83,8 +90,9 @@ const Auth = () => {
             
             <div className="space-y-4 text-center">
               <p className="text-lg text-muted-foreground font-body leading-relaxed">
-                Der vertrauenswürdigste digitale Marktplatz. 
-                Sicher, anonym und zuverlässig.
+                {t('language.german') === 'Deutsch' ? 
+                  'Der vertrauenswürdigste digitale Marktplatz. Sicher, anonym und zuverlässig.' :
+                  'The most trusted digital marketplace. Secure, anonymous and reliable.'}
               </p>
             </div>
 
@@ -95,8 +103,12 @@ const Auth = () => {
                   <Shield className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">Maximale Sicherheit</p>
-                  <p className="text-sm text-muted-foreground">Verschlüsselte Transaktionen</p>
+                  <p className="font-medium text-foreground">
+                    {t('language.german') === 'Deutsch' ? 'Maximale Sicherheit' : 'Maximum Security'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('language.german') === 'Deutsch' ? 'Verschlüsselte Transaktionen' : 'Encrypted Transactions'}
+                  </p>
                 </div>
               </div>
               
@@ -105,8 +117,12 @@ const Auth = () => {
                   <Users className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">Verifizierte Verkäufer</p>
-                  <p className="text-sm text-muted-foreground">Nur safelist da!</p>
+                  <p className="font-medium text-foreground">
+                    {t('language.german') === 'Deutsch' ? 'Verifizierte Verkäufer' : 'Verified Sellers'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('language.german') === 'Deutsch' ? 'Nur safelist da!' : 'Safelist only!'}
+                  </p>
                 </div>
               </div>
             </div>
@@ -137,7 +153,9 @@ const Auth = () => {
                 <MessageCircle className="h-5 w-5 text-primary mt-0.5 shrink-0" />
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
-                    Um einen Account zu erhalten, schreibe auf Telegram:
+                    {t('language.german') === 'Deutsch' 
+                      ? 'Um einen Account zu erhalten, schreibe auf Telegram:'
+                      : 'To get an account, message us on Telegram:'}
                   </p>
                   <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:text-primary/80 transition-colors">
                     @OracleMarketSupport
@@ -151,7 +169,9 @@ const Auth = () => {
                 <Users className="h-5 w-5 text-primary mt-0.5 shrink-0" />
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
-                    Tritt unserer Community bei:
+                    {t('language.german') === 'Deutsch' 
+                      ? 'Tritt unserer Community bei:'
+                      : 'Join our community:'}
                   </p>
                   <a href="http://t.me/oracleXmarket" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:text-primary/80 transition-colors">
                     Oracle Market Chat →
