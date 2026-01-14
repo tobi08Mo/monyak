@@ -1,193 +1,298 @@
-import bs58check from 'npm:bs58check';
-import * as secp from 'npm:noble-secp256k1';
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// Supabase Functions (Edge) style handlerr
-// Expects JSON body with at least: inputs, outputs
-// Optional fields:
-// - signatures: array of hex signatures (DER+01) to try sending directly
-// - pubkeys: array of hex public keys corresponding to signatures
-// - privateKey: WIF or 64-char hex private key to use for local signing fallback
-// - token: BlockCypher token (or set BLOCKCYPHER_TOKEN env var)
-
-const BLOCKCYPHER_BASE = 'https://api.blockcypher.com/v1/btc/main';
-
-function isHexPrivateKey(key: string) {
-  return /^[0-9a-fA-F]{64}$/.test(key);
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-function decodeWIF(wif: string): { privateKeyHex: string; compressed: boolean } {
-  // bs58check.decode throws on invalid input
-  const payload = bs58check.decode(wif);
-  // payload layout: [version (1) | privkey (32) | (optional) compressed(1)]
-  if (payload.length !== 33 && payload.length !== 34) {
-    throw new Error('Invalid WIF length');
-  }
-  const version = payload[0];
-  if (version !== 0x80) {
-    // Not a BTC mainnet WIF
-    throw new Error('Unexpected WIF version byte: ' + version);
-  }
-  const priv = payload.slice(1, 33); // 32 bytes
-  const compressed = payload.length === 34 && payload[33] === 0x01;
-  return { privateKeyHex: Buffer.from(priv).toString('hex'), compressed };
+const ADMIN_USER_ID = '0af916bb-1c03-4173-a898-fd4274ae4a2b'
+
+// Decryption utility
+async function decryptPrivateKey(encryptedKey: string, encryptionKey: string): Promise<string> {
+  const decoder = new TextDecoder()
+  const keyData = new TextEncoder().encode(encryptionKey.slice(0, 32).padEnd(32, '0'))
+  
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyData,
+    { name: 'AES-GCM' },
+    false,
+    ['decrypt']
+  )
+  
+  const encryptedBytes = Uint8Array.from(atob(encryptedKey), c => c.charCodeAt(0))
+  const iv = encryptedBytes.slice(0, 12)
+  const data = encryptedBytes.slice(12)
+  
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv },
+    cryptoKey,
+    data
+  )
+  
+  return decoder.decode(decrypted)
 }
 
-async function decodePrivateKey(wifOrHex: string) {
-  if (!wifOrHex) throw new Error('No private key provided');
-  if (isHexPrivateKey(wifOrHex)) {
-    return { privateKeyHex: wifOrHex.toLowerCase(), compressed: true };
-  }
-  // Try WIF
-  return decodeWIF(wifOrHex);
+// Validate Bitcoin address
+function validateBitcoinAddress(address: string): boolean {
+  const btcRegex = /^(1[a-km-zA-HJ-NP-Z1-9]{25,34}|3[a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-zA-HJ-NP-Z0-9]{25,90})$/
+  return btcRegex.test(address)
 }
 
-async function signAllTosigns(tosigns: string[], privateKeyHex: string, compressed: boolean) {
-  const priv = privateKeyHex.startsWith('0x') ? privateKeyHex.slice(2) : privateKeyHex;
-  // noble-secp256k1 expects hex string private key
-  const pubkey = await secp.getPublicKey(priv, compressed);
-  // pubkey is hex string (no 0x prefix)
-
-  const signatures: string[] = [];
-  for (const tosign of tosigns) {
-    // BlockCypher provides tosign as hex of the digest to sign
-    // We sign the raw hex digest and request DER encoding, then append sighash byte '01'
-    // noble-secp256k1 supports { der: true } to produce DER signatures
-    // The sign API takes message (hex) and privateKey (hex) in recent versions
-    // Use signSync/await sign for compatibility
-    const derSig = await secp.sign(tosign, priv, { der: true });
-    // derSig is hex string. Append sighash byte 01 (SIGHASH_ALL)
-    const derPlusHash = derSig + '01';
-    signatures.push(derPlusHash);
-  }
-
-  return { signatures, pubkeys: [pubkey] };
+// Validate Litecoin address
+function validateLitecoinAddress(address: string): boolean {
+  const ltcRegex = /^(L[a-km-zA-HJ-NP-Z1-9]{26,33}|M[a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-zA-HJ-NP-Z0-9]{25,90})$/
+  return ltcRegex.test(address)
 }
 
-async function blockcypherNew(inputs: any[], outputs: any[], token?: string) {
-  const url = `${BLOCKCYPHER_BASE}/txs/new${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-  const resp = await fetch(url, {
+// Send transaction via Tatum
+async function sendTatumTransaction(
+  currency: string,
+  fromAddress: string,
+  toAddress: string,
+  amount: number,
+  privateKeyWIF: string,
+  tatumApiKey: string
+): Promise<{ txId: string }> {
+  const chain = currency === 'BTC' ? 'bitcoin' : 'litecoin'
+
+  // Round to 8 decimal places
+  const amountRounded = Math.floor(amount * 1e8) / 1e8
+
+  // Use a reasonable network fee
+  const feeStr = currency === 'BTC' ? '0.00005000' : '0.00010000'
+
+  console.log(`📤 Sending ${amountRounded} ${currency} from ${fromAddress} to ${toAddress} (fee=${feeStr})`)
+
+  const response = await fetch(`https://api.tatum.io/v3/${chain}/transaction`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ inputs, outputs }),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    const err = new Error('BlockCypher /txs/new failed: ' + (data && data.error ? data.error : resp.statusText));
-    // Attach body for possible fallback
-    (err as any).body = data;
-    throw err;
+    headers: {
+      'x-api-key': tatumApiKey,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      fromAddress: [{
+        address: fromAddress,
+        privateKey: privateKeyWIF
+      }],
+      to: [{
+        address: toAddress,
+        value: amountRounded
+      }],
+      fee: feeStr,
+      changeAddress: fromAddress
+    })
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ message: response.statusText }))
+    console.error(`Tatum ${currency} transaction error:`, errorData)
+    throw new Error((errorData as any)?.message || `Tatum transaction failed: ${response.statusText}`)
   }
-  return data;
+
+  const result = await response.json()
+  console.log(`✅ ${currency} transaction sent:`, result.txId)
+  return { txId: result.txId }
 }
 
-async function blockcypherSend(tx: any, signatures: string[], pubkeys: string[], token?: string) {
-  const url = `${BLOCKCYPHER_BASE}/txs/send${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-  const body: any = { tx, signatures, pubkeys };
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    const err = new Error('BlockCypher /txs/send failed: ' + (data && data.error ? data.error : resp.statusText));
-    (err as any).body = data;
-    throw err;
+serve(async (req) => {
+  // Handle CORS
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
   }
-  return data;
-}
 
-export default async function handler(req: any, res: any) {
   try {
-    if (req.method !== 'POST') {
-      res.status(405).json({ error: 'Method not allowed, use POST' });
-      return;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const tatumApiKey = Deno.env.get('TATUM_API_KEY')!
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+    // Get authorization header
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(JSON.stringify({ success: false, error: 'No authorization header' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    const body = req.body || {};
-    const inputs = body.inputs;
-    const outputs = body.outputs;
-    const providedSignatures: string[] | undefined = body.signatures;
-    const providedPubkeys: string[] | undefined = body.pubkeys;
-    const privateKeyRaw: string | undefined = body.privateKey || process.env.BLOCKCYPHER_PRIVATE_KEY;
-    const token: string | undefined = body.token || process.env.BLOCKCYPHER_TOKEN;
-
-    if (!inputs || !outputs) {
-      res.status(400).json({ error: 'Missing inputs or outputs in request body' });
-      return;
+    // Verify the user is admin
+    const token = authHeader.replace('Bearer ', '')
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
+    
+    if (userError || !user) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid authentication' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    // 1) Create skeleton (txs/new)
-    let newTxResp: any;
+    // Check if user is admin
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('user_id', user.id)
+      .single()
+
+    if (!profile || profile.role !== 'admin') {
+      return new Response(JSON.stringify({ success: false, error: 'Admin access required' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Parse request body
+    const { currency, amount, destinationAddress } = await req.json()
+
+    console.log(`🔄 Admin fee withdrawal: ${amount} ${currency} to ${destinationAddress}`)
+
+    // Validate inputs
+    if (!currency || !['BTC', 'LTC'].includes(currency)) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid currency. Use BTC or LTC.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    if (!amount || amount <= 0) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid amount' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Validate destination address
+    if (currency === 'BTC' && !validateBitcoinAddress(destinationAddress)) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid Bitcoin address' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    if (currency === 'LTC' && !validateLitecoinAddress(destinationAddress)) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid Litecoin address' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Get admin fee address
+    const { data: feeAddress, error: feeError } = await supabase
+      .from('admin_fee_addresses')
+      .select('*')
+      .eq('currency', currency)
+      .single()
+
+    if (feeError || !feeAddress) {
+      console.error('Fee address not found:', feeError)
+      return new Response(JSON.stringify({ success: false, error: 'Fee address not found for this currency' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Check balance
+    if (feeAddress.balance < amount) {
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: `Insufficient balance. Available: ${feeAddress.balance} ${currency}` 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // Decrypt private key
+    if (!feeAddress.private_key_encrypted) {
+      return new Response(JSON.stringify({ success: false, error: 'Private key not available' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    let privateKeyWIF: string
     try {
-      newTxResp = await blockcypherNew(inputs, outputs, token);
-    } catch (err: any) {
-      // If BlockCypher /txs/new fails we cannot proceed
-      console.error('BlockCypher /txs/new error:', err.message || err);
-      res.status(502).json({ error: 'Failed to create transaction skeleton', details: (err as any).body || err.message });
-      return;
+      privateKeyWIF = await decryptPrivateKey(feeAddress.private_key_encrypted, supabaseServiceKey)
+      console.log('✅ Private key decrypted successfully')
+    } catch (decryptError) {
+      console.error('Failed to decrypt private key:', decryptError)
+      return new Response(JSON.stringify({ success: false, error: 'Failed to decrypt private key' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    // If caller already provided signatures/pubkeys attempt to send directly
-    if (providedSignatures && providedPubkeys) {
-      try {
-        const sendResp = await blockcypherSend(newTxResp.tx, providedSignatures, providedPubkeys, token);
-        res.status(200).json({ success: true, result: sendResp });
-        return;
-      } catch (err: any) {
-        console.warn('Initial BlockCypher /txs/send failed with provided signatures:', err.message || err);
-        // fallthrough to attempt local signing if possible
-      }
+    // Send transaction via Tatum
+    let txHash: string
+    try {
+      const result = await sendTatumTransaction(
+        currency,
+        feeAddress.address,
+        destinationAddress,
+        amount,
+        privateKeyWIF,
+        tatumApiKey
+      )
+      txHash = result.txId
+    } catch (txError: any) {
+      console.error('Transaction failed:', txError)
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: `Transaction failed: ${txError.message}` 
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    // If there are tosign entries and we have a private key, attempt local signing
-    if (newTxResp && Array.isArray(newTxResp.tosign) && newTxResp.tosign.length > 0) {
-      if (!privateKeyRaw) {
-        res.status(502).json({
-          error: 'BlockCypher send failed and no private key available for fallback',
-          skeleton: newTxResp,
-        });
-        return;
-      }
+    // Update admin fee address balance
+    const newBalance = feeAddress.balance - amount
+    await supabase
+      .from('admin_fee_addresses')
+      .update({ 
+        balance: newBalance,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', feeAddress.id)
 
-      let decoded;
-      try {
-        decoded = await decodePrivateKey(privateKeyRaw);
-      } catch (err: any) {
-        console.error('Private key decoding error:', err.message || err);
-        res.status(400).json({ error: 'Invalid private key provided for fallback', details: err.message });
-        return;
-      }
+    // Log the transaction
+    await supabase
+      .from('admin_fee_transactions')
+      .insert({
+        order_id: '00000000-0000-0000-0000-000000000000',
+        amount_eur: 0,
+        amount_crypto: amount,
+        currency: currency,
+        transaction_type: 'withdrawal',
+        status: 'completed',
+        tx_hash: txHash,
+        destination_address: destinationAddress
+      })
 
-      try {
-        const { signatures, pubkeys } = await signAllTosigns(newTxResp.tosign, decoded.privateKeyHex, decoded.compressed);
-        // Attempt to send using our locally-created signatures
-        try {
-          const sendResp = await blockcypherSend(newTxResp.tx, signatures, pubkeys, token);
-          res.status(200).json({ success: true, result: sendResp });
-          return;
-        } catch (err: any) {
-          console.error('BlockCypher /txs/send failed even after local signing:', err.message || err, (err as any).body);
-          res.status(502).json({
-            error: 'Failed to broadcast transaction after local signing',
-            sendError: (err as any).body || err.message,
-            skeleton: newTxResp,
-            signatures,
-            pubkeys,
-          });
-          return;
-        }
-      } catch (err: any) {
-        console.error('Local signing failed:', err.message || err);
-        res.status(500).json({ error: 'Local signing failed', details: err.message });
-        return;
-      }
-    }
+    console.log(`✅ Admin fee withdrawal completed: ${txHash}`)
 
-    // If there's nothing to sign or no fallback available, return skeleton for manual handling
-    res.status(200).json({ message: 'Transaction skeleton created; no signatures provided or available', skeleton: newTxResp });
-  } catch (err: any) {
-    console.error('Unexpected handler error:', err);
-    res.status(500).json({ error: 'Unexpected server error', details: err.message });
+    return new Response(JSON.stringify({ 
+      success: true, 
+      txHash,
+      amount,
+      currency,
+      destinationAddress,
+      newBalance
+    }), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+
+  } catch (error: any) {
+    console.error('Unexpected error:', error)
+    return new Response(JSON.stringify({ 
+      success: false, 
+      error: error.message || 'Unexpected error' 
+    }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
   }
-}
+})
