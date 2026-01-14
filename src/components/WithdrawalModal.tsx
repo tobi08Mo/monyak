@@ -318,14 +318,16 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       return { valid: false, error: 'Monatliches Auszahlungslimit überschritten' };
     }
 
-    // Basic address validation
+    // Basic address validation (allow wider range; exact validation is enforced again server-side)
     if (selectedCrypto === 'BTC') {
-      const btcRegex = /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$|^bc1[a-z0-9]{39,59}$/;
+      // Legacy (1...), SegWit (3...), Native SegWit (bc1...)
+      const btcRegex = /^(1[a-km-zA-HJ-NP-Z1-9]{25,34}|3[a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-z0-9]{25,90})$/;
       if (!btcRegex.test(destinationAddress)) {
         return { valid: false, error: 'Ungültige Bitcoin-Adresse' };
       }
     } else {
-      const ltcRegex = /^[LM3][a-km-zA-HJ-NP-Z1-9]{26,33}$|^ltc1[a-z0-9]{39,59}$/;
+      // Legacy (L...), M-addresses, Native SegWit (ltc1...)
+      const ltcRegex = /^(L[a-km-zA-HJ-NP-Z1-9]{26,33}|M[a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-z0-9]{25,90})$/;
       if (!ltcRegex.test(destinationAddress)) {
         return { valid: false, error: 'Ungültige Litecoin-Adresse' };
       }
