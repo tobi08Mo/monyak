@@ -19,6 +19,12 @@ interface DisputeModalProps {
   isSeller?: boolean;
   /** Buyer ID (required when isSeller=true to avoid RLS issues) */
   buyerId?: string;
+  /** Specific seller ID for multi-seller orders */
+  sellerId?: string;
+  /** Seller username for display */
+  sellerUsername?: string;
+  /** Escrow holding ID for tracking which holding the dispute is for */
+  escrowHoldingId?: string;
 }
 
 interface Dispute {
@@ -62,7 +68,7 @@ const SELLER_DISPUTE_TEMPLATES = [
   { value: "custom", label: "Sonstiges", text: "" }
 ];
 
-export function DisputeModal({ open, onOpenChange, orderId, orderDetails, isSeller = false, buyerId }: DisputeModalProps) {
+export function DisputeModal({ open, onOpenChange, orderId, orderDetails, isSeller = false, buyerId, sellerId, sellerUsername, escrowHoldingId }: DisputeModalProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
@@ -133,6 +139,10 @@ export function DisputeModal({ open, onOpenChange, orderId, orderDetails, isSell
         // Seller is creating dispute - use passed buyerId
         plaintiffId = session.user.id; // seller
         defendantId = buyerId; // buyer
+      } else if (sellerId) {
+        // Buyer creating dispute for specific seller (multi-seller order)
+        plaintiffId = session.user.id; // buyer
+        defendantId = sellerId; // specific seller
       } else {
         // Buyer is creating dispute - need to fetch seller from order
         const { data: orderData } = await supabase
@@ -149,11 +159,11 @@ export function DisputeModal({ open, onOpenChange, orderId, orderDetails, isSell
 
         if (!orderData) throw new Error('Order not found');
 
-        const sellerId = orderData.order_items[0]?.products?.seller_id;
-        if (!sellerId) throw new Error('Seller not found');
+        const sellerIdFromOrder = orderData.order_items[0]?.products?.seller_id;
+        if (!sellerIdFromOrder) throw new Error('Seller not found');
 
         plaintiffId = session.user.id; // buyer
-        defendantId = sellerId; // seller
+        defendantId = sellerIdFromOrder; // seller
       }
 
       const { error } = await supabase
@@ -398,7 +408,9 @@ export function DisputeModal({ open, onOpenChange, orderId, orderDetails, isSell
               <p className="text-sm text-muted-foreground mb-4">
                 {isSeller 
                   ? `Erstelle einen Dispute für Bestellung #${orderId?.slice(0, 8)}, wenn es Probleme mit dem Käufer gibt (z.B. bestreitet Erhalt trotz Versandnachweis).`
-                  : `Erstelle einen Dispute für Bestellung #${orderId?.slice(0, 8)}, wenn du Probleme mit deinem Kauf hast.`
+                  : sellerUsername
+                    ? `Erstelle einen Dispute gegen Verkäufer "${sellerUsername}" für Bestellung #${orderId?.slice(0, 8)}.`
+                    : `Erstelle einen Dispute für Bestellung #${orderId?.slice(0, 8)}, wenn du Probleme mit deinem Kauf hast.`
                 }
               </p>
               

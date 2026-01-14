@@ -69,6 +69,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
   const { toast } = useToast();
   const [releasing, setReleasing] = useState<string | null>(null);
   const [showDisputeModal, setShowDisputeModal] = useState(false);
+  const [disputeTarget, setDisputeTarget] = useState<{ sellerId: string; sellerUsername: string; holdingId: string } | null>(null);
   const [holdings, setHoldings] = useState<EscrowHolding[]>([]);
   const [loadingHoldings, setLoadingHoldings] = useState(false);
 
@@ -376,49 +377,79 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                       </span>
                     </div>
                   )}
-                  
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button 
-                        size="sm" 
-                        className="w-full bg-green-600 hover:bg-green-700"
-                        disabled={releasing === holding.id}
-                      >
-                        {releasing === holding.id ? (
-                          <>
-                            <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
-                            Wird freigegeben...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="h-3 w-3 mr-1" />
-                            Erhalt bestätigen
-                          </>
-                        )}
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Erhalt bestätigen für {holding.seller_username}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Durch diese Bestätigung wird die Zahlung von €{Number(holding.seller_amount_eur).toFixed(2)} an <strong>{holding.seller_username}</strong> freigegeben.
-                          <br /><br />
-                          Stelle sicher, dass du das Produkt/die Dienstleistung von diesem Verkäufer erhalten hast.
-                          <br /><br />
-                          <strong>Diese Aktion kann nicht rückgängig gemacht werden!</strong>
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                        <AlertDialogAction 
-                          onClick={() => handleRelease(holding.id)}
-                          className="bg-green-600 hover:bg-green-700"
+
+                  <div className="flex gap-2">
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button 
+                          size="sm" 
+                          className="flex-1 bg-green-600 hover:bg-green-700"
+                          disabled={releasing === holding.id}
                         >
-                          Ja, Erhalt bestätigen
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                          {releasing === holding.id ? (
+                            <>
+                              <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                              Freigeben...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Erhalt bestätigen
+                            </>
+                          )}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Erhalt bestätigen für {holding.seller_username}?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Durch diese Bestätigung wird die Zahlung von €{Number(holding.seller_amount_eur).toFixed(2)} an <strong>{holding.seller_username}</strong> freigegeben.
+                            <br /><br />
+                            Stelle sicher, dass du das Produkt/die Dienstleistung von diesem Verkäufer erhalten hast.
+                            <br /><br />
+                            <strong>Diese Aktion kann nicht rückgängig gemacht werden!</strong>
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                          <AlertDialogAction 
+                            onClick={() => handleRelease(holding.id)}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            Ja, Erhalt bestätigen
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+
+                    {/* Per-seller dispute button */}
+                    <Button 
+                      size="sm" 
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={!disputeEnabled}
+                      onClick={() => {
+                        setDisputeTarget({
+                          sellerId: holding.seller_id,
+                          sellerUsername: holding.seller_username || 'Unbekannt',
+                          holdingId: holding.id
+                        });
+                        setShowDisputeModal(true);
+                      }}
+                    >
+                      {disputeEnabled ? (
+                        <>
+                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          Dispute
+                        </>
+                      ) : (
+                        <>
+                          <Timer className="h-3 w-3 mr-1" />
+                          <span className="font-mono text-xs">{formatTimeRemaining()}</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               );
             })}
@@ -511,33 +542,12 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
           </>
         )}
 
-        {/* Dispute button for multi-seller orders */}
-        {hasMultipleSellers && heldHoldings.length > 0 && (
+        {/* Info about dispute timer for multi-seller orders */}
+        {hasMultipleSellers && heldHoldings.length > 0 && !disputeEnabled && (
           <div className="pt-2 border-t border-blue-200 dark:border-blue-700">
-            <Button 
-              size="sm" 
-              variant="destructive"
-              className="w-full"
-              disabled={!disputeEnabled}
-              onClick={() => setShowDisputeModal(true)}
-            >
-              {disputeEnabled ? (
-                <>
-                  <AlertTriangle className="h-4 w-4 mr-2" />
-                  Dispute öffnen
-                </>
-              ) : (
-                <>
-                  <Timer className="h-4 w-4 mr-2" />
-                  Dispute in: <span className="font-mono ml-1">{formatTimeRemaining()}</span>
-                </>
-              )}
-            </Button>
-            {!disputeEnabled && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Du kannst einen Dispute öffnen, wenn {isDigitalProduct ? '2' : '5'} Tage vergangen sind.
-              </p>
-            )}
+            <p className="text-xs text-muted-foreground">
+              Du kannst einen Dispute pro Verkäufer öffnen, wenn {isDigitalProduct ? '2' : '5'} Tage vergangen sind.
+            </p>
           </div>
         )}
 
@@ -610,8 +620,14 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
 
       <DisputeModal
         open={showDisputeModal}
-        onOpenChange={setShowDisputeModal}
+        onOpenChange={(open) => {
+          setShowDisputeModal(open);
+          if (!open) setDisputeTarget(null);
+        }}
         orderId={orderId}
+        sellerId={disputeTarget?.sellerId}
+        sellerUsername={disputeTarget?.sellerUsername}
+        escrowHoldingId={disputeTarget?.holdingId}
       />
     </>
   );
