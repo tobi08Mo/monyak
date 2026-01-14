@@ -94,7 +94,8 @@ async function sendTatumTransaction(
   toAddress: string,
   amount: number,
   privateKeyWIF: string,
-  tatumApiKey: string
+  tatumApiKey: string,
+  networkFeeCrypto: number
 ): Promise<{ txId: string }> {
   const chain = currency === 'BTC' ? 'bitcoin' : 'litecoin'
 
@@ -102,9 +103,14 @@ async function sendTatumTransaction(
   // We floor (not round) to avoid sending slightly more than available due to floating point math.
   const amountRounded = Math.floor(amount * 1e8) / 1e8
 
-  console.log(`📤 Sending ${amountRounded} ${currency} from ${fromAddress} to ${toAddress}`)
+  // Explicit fee string (max 8 decimals). For LTC we use a fixed reasonable fee; for BTC similarly.
+  // The networkFeeCrypto from DB is already calibrated.
+  const feeStr = networkFeeCrypto.toFixed(8)
 
-  // Use Tatum's transaction endpoint with fromAddress source
+  console.log(`📤 Sending ${amountRounded} ${currency} from ${fromAddress} to ${toAddress} (fee=${feeStr})`)
+
+  // Use Tatum's transaction endpoint with fromAddress source.
+  // Include explicit `fee` and `changeAddress` to avoid max-fee-exceeded errors.
   const response = await fetch(`https://api.tatum.io/v3/${chain}/transaction`, {
     method: 'POST',
     headers: {
@@ -119,7 +125,9 @@ async function sendTatumTransaction(
       to: [{
         address: toAddress,
         value: amountRounded
-      }]
+      }],
+      fee: feeStr,
+      changeAddress: fromAddress // return change back to pool
     })
   })
 
@@ -335,7 +343,8 @@ serve(async (req) => {
         destinationAddress,
         cryptoAmount,
         privateKeyWIF,
-        tatumApiKey
+        tatumApiKey,
+        networkFeeCrypto
       )
       txHash = result.txId
     } catch (txError) {
