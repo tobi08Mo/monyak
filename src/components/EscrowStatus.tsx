@@ -504,7 +504,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   <AlertDialogFooter>
                     <AlertDialogCancel>Abbrechen</AlertDialogCancel>
                     <AlertDialogAction 
-                      onClick={() => handleRelease()}
+                      onClick={() => handleRelease(heldHoldings[0]?.id)}
                       className="bg-green-600 hover:bg-green-700"
                     >
                       Ja, Erhalt bestätigen
@@ -518,7 +518,17 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                 variant="destructive"
                 className="flex-1"
                 disabled={!disputeEnabled}
-                onClick={() => setShowDisputeModal(true)}
+                onClick={() => {
+                  const holding = heldHoldings[0];
+                  if (holding) {
+                    setDisputeTarget({
+                      sellerId: holding.seller_id,
+                      sellerUsername: holding.seller_username || 'Unbekannt',
+                      holdingId: holding.id
+                    });
+                  }
+                  setShowDisputeModal(true);
+                }}
               >
                 {disputeEnabled ? (
                   <>
