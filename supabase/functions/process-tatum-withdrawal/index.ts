@@ -97,9 +97,13 @@ async function sendTatumTransaction(
   tatumApiKey: string
 ): Promise<{ txId: string }> {
   const chain = currency === 'BTC' ? 'bitcoin' : 'litecoin'
-  
-  console.log(`📤 Sending ${amount} ${currency} from ${fromAddress} to ${toAddress}`)
-  
+
+  // Tatum requires max 8 decimal places for BTC/LTC amounts.
+  // We floor (not round) to avoid sending slightly more than available due to floating point math.
+  const amountRounded = Math.floor(amount * 1e8) / 1e8
+
+  console.log(`📤 Sending ${amountRounded} ${currency} from ${fromAddress} to ${toAddress}`)
+
   // Use Tatum's transaction endpoint with fromAddress source
   const response = await fetch(`https://api.tatum.io/v3/${chain}/transaction`, {
     method: 'POST',
@@ -114,7 +118,7 @@ async function sendTatumTransaction(
       }],
       to: [{
         address: toAddress,
-        value: amount
+        value: amountRounded
       }]
     })
   })
@@ -122,7 +126,15 @@ async function sendTatumTransaction(
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ message: response.statusText }))
     console.error(`Tatum ${currency} transaction error:`, errorData)
-    throw new Error(errorData.message || errorData.data?.join(', ') || `Tatum transaction failed: ${response.statusText}`)
+
+    const details = Array.isArray((errorData as any)?.data)
+      ? (errorData as any).data.join(', ')
+      : undefined
+
+    throw new Error([
+      (errorData as any)?.message || `Tatum transaction failed: ${response.statusText}`,
+      details
+    ].filter(Boolean).join(' | '))
   }
 
   const result = await response.json()
