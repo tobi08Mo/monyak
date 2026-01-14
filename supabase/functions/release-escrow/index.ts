@@ -19,7 +19,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { orderId, isAutoRelease, isAdminRelease } = await req.json()
+    const { orderId, escrowHoldingId, isAutoRelease, isAdminRelease } = await req.json()
 
     if (!orderId) throw new Error('Order ID required')
 
@@ -68,14 +68,21 @@ serve(async (req) => {
       actorType = 'system'
     }
 
-    console.log(`Releasing escrow for order: ${orderId}, actor: ${actorType}, actorId: ${actorId}`)
+    console.log(`Releasing escrow for order: ${orderId}, holdingId: ${escrowHoldingId || 'all'}, actor: ${actorType}`)
 
-    // Get all escrow holdings for this order that are still held
-    const { data: escrowHoldings, error: escrowError } = await supabase
+    // Get escrow holdings - either specific one or all held for this order
+    let query = supabase
       .from('escrow_holdings')
       .select('*')
       .eq('order_id', orderId)
       .eq('status', 'held')
+    
+    // If specific holding ID provided, only release that one
+    if (escrowHoldingId) {
+      query = query.eq('id', escrowHoldingId)
+    }
+
+    const { data: escrowHoldings, error: escrowError } = await query
 
     if (escrowError) throw escrowError
     if (!escrowHoldings || escrowHoldings.length === 0) {
@@ -223,15 +230,32 @@ serve(async (req) => {
       console.log(`Escrow ${holdingId} released: ${seller_amount_crypto} ${currency} to seller, ${fee_amount_crypto} ${currency} fee`)
     }
 
-    // Update order escrow status
-    await supabase
-      .from('orders')
-      .update({ 
-        escrow_status: 'released',
-        payment_status: 'released',
-        buyer_confirmed_at: isAutoRelease ? null : releasedAt
-      })
-      .eq('id', orderId)
+    // Check if all holdings for this order are now released
+    const { data: remainingHeld } = await supabase
+      .from('escrow_holdings')
+      .select('id')
+      .eq('order_id', orderId)
+      .eq('status', 'held')
+
+    // Update order escrow status only if all holdings are released
+    if (!remainingHeld || remainingHeld.length === 0) {
+      await supabase
+        .from('orders')
+        .update({ 
+          escrow_status: 'released',
+          payment_status: 'released',
+          buyer_confirmed_at: isAutoRelease ? null : releasedAt
+        })
+        .eq('id', orderId)
+    } else {
+      // Some holdings still held - set partial status
+      await supabase
+        .from('orders')
+        .update({ 
+          escrow_status: 'partial_released'
+        })
+        .eq('id', orderId)
+    }
 
     return new Response(
       JSON.stringify({ success: true, message: 'Escrow released successfully - Seller credited!' }),

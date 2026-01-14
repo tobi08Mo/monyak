@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Shield, CheckCircle, Clock, RefreshCw, AlertTriangle, Timer, ExternalLink } from 'lucide-react';
+import { Shield, CheckCircle, Clock, RefreshCw, AlertTriangle, Timer, ExternalLink, User } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +16,21 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { DisputeModal } from './DisputeModal';
+
+interface EscrowHolding {
+  id: string;
+  seller_id: string;
+  seller_username?: string;
+  status: string;
+  amount_crypto: number;
+  amount_eur: number;
+  seller_amount_crypto: number;
+  seller_amount_eur: number;
+  currency: string;
+  auto_release_at: string;
+  blockchain_tx_hash?: string | null;
+  blockchain_tx_status?: string | null;
+}
 
 interface EscrowStatusProps {
   orderId: string;
@@ -43,17 +58,64 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
   paymentCurrency
 }) => {
   const { toast } = useToast();
-  const [releasing, setReleasing] = useState(false);
+  const [releasing, setReleasing] = useState<string | null>(null);
   const [showDisputeModal, setShowDisputeModal] = useState(false);
+  const [holdings, setHoldings] = useState<EscrowHolding[]>([]);
+  const [loadingHoldings, setLoadingHoldings] = useState(false);
 
-  const handleRelease = async () => {
-    setReleasing(true);
+  // Load escrow holdings with seller info
+  useEffect(() => {
+    const loadHoldings = async () => {
+      if (!orderId || !escrowStatus || escrowStatus === 'none') return;
+      
+      setLoadingHoldings(true);
+      try {
+        const { data, error } = await supabase
+          .from('escrow_holdings')
+          .select('*')
+          .eq('order_id', orderId);
+
+        if (error) throw error;
+
+        // Get seller usernames
+        const holdingsWithUsernames = await Promise.all(
+          (data || []).map(async (holding) => {
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('username')
+              .eq('user_id', holding.seller_id)
+              .maybeSingle();
+            
+            return {
+              ...holding,
+              seller_username: profile?.username || 'Unbekannt'
+            };
+          })
+        );
+
+        setHoldings(holdingsWithUsernames);
+      } catch (error) {
+        console.error('Error loading escrow holdings:', error);
+      } finally {
+        setLoadingHoldings(false);
+      }
+    };
+
+    loadHoldings();
+  }, [orderId, escrowStatus]);
+
+  const handleRelease = async (holdingId?: string) => {
+    setReleasing(holdingId || 'all');
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Not authenticated');
 
       const { data, error } = await supabase.functions.invoke('release-escrow', {
-        body: { orderId, isAutoRelease: false },
+        body: { 
+          orderId, 
+          escrowHoldingId: holdingId,
+          isAutoRelease: false 
+        },
         headers: {
           Authorization: `Bearer ${session.access_token}`
         }
@@ -64,7 +126,9 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
 
       toast({
         title: 'Erfolg',
-        description: 'Zahlung wurde an den Verkäufer freigegeben'
+        description: holdingId 
+          ? 'Zahlung wurde an den Verkäufer freigegeben'
+          : 'Alle Zahlungen wurden freigegeben'
       });
 
       onRelease?.();
@@ -76,7 +140,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
         variant: 'destructive'
       });
     } finally {
-      setReleasing(false);
+      setReleasing(null);
     }
   };
 
@@ -85,8 +149,8 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
     return null;
   }
 
-  const getStatusBadge = () => {
-    switch (escrowStatus) {
+  const getStatusBadge = (status: string) => {
+    switch (status) {
       case 'held':
         return (
           <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
@@ -99,6 +163,13 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
           <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
             <CheckCircle className="h-3 w-3 mr-1" />
             Freigegeben
+          </Badge>
+        );
+      case 'partial_released':
+        return (
+          <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+            <Clock className="h-3 w-3 mr-1" />
+            Teilweise freigegeben
           </Badge>
         );
       case 'refunded':
@@ -118,11 +189,10 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
     }
   };
 
-  const getRemainingDays = () => {
-    if (!autoReleaseAt) return null;
+  const getRemainingDays = (releaseDate: string) => {
     const now = new Date();
-    const releaseDate = new Date(autoReleaseAt);
-    const diffTime = releaseDate.getTime() - now.getTime();
+    const release = new Date(releaseDate);
+    const diffTime = release.getTime() - now.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays;
   };
@@ -145,7 +215,8 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
 
   useEffect(() => {
     const calculateTimeRemaining = () => {
-      if (escrowStatus !== 'held') {
+      const hasHeldHoldings = holdings.some(h => h.status === 'held');
+      if (!hasHeldHoldings) {
         return { days: 0, hours: 0, minutes: 0, seconds: 0, canDispute: false };
       }
 
@@ -165,16 +236,13 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
       return { days, hours, minutes, seconds, canDispute: false };
     };
 
-    // Initial calculation
     setTimeUntilDispute(calculateTimeRemaining());
-
-    // Update every second
     const interval = setInterval(() => {
       setTimeUntilDispute(calculateTimeRemaining());
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [escrowStatus, orderCreatedAt, isDigitalProduct]);
+  }, [orderCreatedAt, isDigitalProduct, holdings]);
 
   const formatTimeRemaining = () => {
     const { days, hours, minutes, seconds } = timeUntilDispute;
@@ -190,8 +258,21 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
     }
   };
 
-  const remainingDays = getRemainingDays();
   const disputeEnabled = timeUntilDispute.canDispute;
+  const heldHoldings = holdings.filter(h => h.status === 'held');
+  const releasedHoldings = holdings.filter(h => h.status === 'released');
+  const hasMultipleSellers = holdings.length > 1;
+
+  if (loadingHoldings) {
+    return (
+      <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="h-4 w-4 animate-spin" />
+          <span className="text-sm">Lade Escrow-Status...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -201,29 +282,112 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
             <Shield className="h-4 w-4 text-blue-600" />
             <span className="font-medium text-sm">Escrow-Status</span>
           </div>
-          {getStatusBadge()}
+          {getStatusBadge(escrowStatus)}
         </div>
 
-        {escrowStatus === 'held' && (
+        {/* Show per-seller escrow holdings */}
+        {hasMultipleSellers && heldHoldings.length > 0 && (
+          <div className="space-y-2 pt-2 border-t border-blue-200 dark:border-blue-700">
+            <p className="text-xs text-muted-foreground">
+              Diese Bestellung enthält Artikel von {holdings.length} Verkäufern:
+            </p>
+            
+            {heldHoldings.map((holding) => {
+              const remainingDays = getRemainingDays(holding.auto_release_at);
+              
+              return (
+                <div 
+                  key={holding.id} 
+                  className="p-2 bg-background/50 rounded border border-blue-100 dark:border-blue-800"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <User className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-sm font-medium">{holding.seller_username}</span>
+                      <Badge variant="outline" className="text-xs">
+                        €{Number(holding.amount_eur).toFixed(2)}
+                      </Badge>
+                    </div>
+                    {getStatusBadge(holding.status)}
+                  </div>
+                  
+                  {remainingDays > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                      <Clock className="h-3 w-3" />
+                      <span>
+                        Auto-Freigabe in {remainingDays} Tag{remainingDays !== 1 ? 'en' : ''}
+                      </span>
+                    </div>
+                  )}
+                  
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        size="sm" 
+                        className="w-full bg-green-600 hover:bg-green-700"
+                        disabled={releasing === holding.id}
+                      >
+                        {releasing === holding.id ? (
+                          <>
+                            <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                            Wird freigegeben...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Erhalt bestätigen
+                          </>
+                        )}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Erhalt bestätigen für {holding.seller_username}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Durch diese Bestätigung wird die Zahlung von €{Number(holding.seller_amount_eur).toFixed(2)} an <strong>{holding.seller_username}</strong> freigegeben.
+                          <br /><br />
+                          Stelle sicher, dass du das Produkt/die Dienstleistung von diesem Verkäufer erhalten hast.
+                          <br /><br />
+                          <strong>Diese Aktion kann nicht rückgängig gemacht werden!</strong>
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                        <AlertDialogAction 
+                          onClick={() => handleRelease(holding.id)}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          Ja, Erhalt bestätigen
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Single seller - show original UI */}
+        {!hasMultipleSellers && heldHoldings.length > 0 && (
           <>
-            {remainingDays !== null && remainingDays > 0 && (
+            {autoReleaseAt && getRemainingDays(autoReleaseAt) > 0 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 <span>
-                  Auto-Freigabe in {remainingDays} Tag{remainingDays !== 1 ? 'en' : ''}
+                  Auto-Freigabe in {getRemainingDays(autoReleaseAt)} Tag{getRemainingDays(autoReleaseAt) !== 1 ? 'en' : ''}
                   {autoReleaseAt && ` (${new Date(autoReleaseAt).toLocaleDateString('de-DE')})`}
                 </span>
               </div>
             )}
 
             <div className="flex flex-col sm:flex-row gap-2">
-              {/* Confirm Receipt Button */}
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button 
                     size="sm" 
                     className="flex-1 bg-green-600 hover:bg-green-700"
-                    disabled={releasing}
+                    disabled={releasing !== null}
                   >
                     {releasing ? (
                       <>
@@ -252,7 +416,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   <AlertDialogFooter>
                     <AlertDialogCancel>Abbrechen</AlertDialogCancel>
                     <AlertDialogAction 
-                      onClick={handleRelease}
+                      onClick={() => handleRelease()}
                       className="bg-green-600 hover:bg-green-700"
                     >
                       Ja, Erhalt bestätigen
@@ -261,7 +425,6 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                 </AlertDialogContent>
               </AlertDialog>
 
-              {/* Dispute Button */}
               <Button 
                 size="sm" 
                 variant="destructive"
@@ -291,7 +454,56 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
           </>
         )}
 
-        {escrowStatus === 'released' && (
+        {/* Dispute button for multi-seller orders */}
+        {hasMultipleSellers && heldHoldings.length > 0 && (
+          <div className="pt-2 border-t border-blue-200 dark:border-blue-700">
+            <Button 
+              size="sm" 
+              variant="destructive"
+              className="w-full"
+              disabled={!disputeEnabled}
+              onClick={() => setShowDisputeModal(true)}
+            >
+              {disputeEnabled ? (
+                <>
+                  <AlertTriangle className="h-4 w-4 mr-2" />
+                  Dispute öffnen
+                </>
+              ) : (
+                <>
+                  <Timer className="h-4 w-4 mr-2" />
+                  Dispute in: <span className="font-mono ml-1">{formatTimeRemaining()}</span>
+                </>
+              )}
+            </Button>
+            {!disputeEnabled && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Du kannst einen Dispute öffnen, wenn {isDigitalProduct ? '2' : '5'} Tage vergangen sind.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Show released holdings info */}
+        {releasedHoldings.length > 0 && (
+          <div className="space-y-2 pt-2 border-t border-green-200 dark:border-green-700">
+            {releasedHoldings.map((holding) => (
+              <div 
+                key={holding.id}
+                className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-950/30 rounded text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-3 w-3 text-green-600" />
+                  <span>{holding.seller_username}</span>
+                  <span className="text-muted-foreground">€{Number(holding.amount_eur).toFixed(2)}</span>
+                </div>
+                {getStatusBadge(holding.status)}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {escrowStatus === 'released' && !hasMultipleSellers && (
           <div className="space-y-2">
             {buyerConfirmedAt && (
               <p className="text-xs text-green-600">
