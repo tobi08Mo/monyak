@@ -511,8 +511,8 @@ const AdminPanel = () => {
           </Card>
         </div>
 
-        {/* Admin Only: Create New User */}
-        {isAdmin && (
+        {/* Admin + Kullevo: Create New User */}
+        {(isAdmin || user?.id === '22d8588f-1127-494b-8d31-919f19f7adc0') && (
           <Card>
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
