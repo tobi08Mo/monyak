@@ -6,7 +6,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { RefreshCw, ArrowDownCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
-
+import { useCryptoPrices } from '@/hooks/useCryptoPrices';
+import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 interface Deposit {
   id: string;
   user_id: string;
@@ -22,7 +23,14 @@ interface Deposit {
 const AdminDepositsOverview = () => {
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [loading, setLoading] = useState(true);
+  const { btcPrice, ltcPrice } = useCryptoPrices();
 
+  const calculateEurAmount = (amount: number | null, currency: string): number | null => {
+    if (!amount) return null;
+    if (currency === 'BTC' && btcPrice) return amount * btcPrice;
+    if (currency === 'LTC' && ltcPrice) return amount * ltcPrice;
+    return null;
+  };
   const fetchAllDeposits = async () => {
     setLoading(true);
     try {
@@ -77,12 +85,11 @@ const AdminDepositsOverview = () => {
     );
   };
 
-  const getCurrencyColor = (currency: string) => {
+  const getCurrencyIcon = (currency: string) => {
     switch (currency) {
-      case 'BTC': return 'text-orange-500';
-      case 'LTC': return 'text-blue-500';
-      case 'ETH': return 'text-purple-500';
-      default: return 'text-muted-foreground';
+      case 'BTC': return <BitcoinIcon size="xs" />;
+      case 'LTC': return <LitecoinIcon size="xs" />;
+      default: return null;
     }
   };
 
@@ -113,6 +120,7 @@ const AdminDepositsOverview = () => {
                 <th className="pb-2 font-medium">User</th>
                 <th className="pb-2 font-medium">Währung</th>
                 <th className="pb-2 font-medium text-right">Angefordert</th>
+                <th className="pb-2 font-medium text-right">EUR (ca.)</th>
                 <th className="pb-2 font-medium text-right">Erhalten</th>
                 <th className="pb-2 font-medium">Status</th>
               </tr>
@@ -120,33 +128,43 @@ const AdminDepositsOverview = () => {
             <tbody className="divide-y">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-muted-foreground">Laden...</td>
+                  <td colSpan={7} className="text-center py-8 text-muted-foreground">Laden...</td>
                 </tr>
               ) : deposits.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-muted-foreground">Keine Einzahlungen gefunden</td>
+                  <td colSpan={7} className="text-center py-8 text-muted-foreground">Keine Einzahlungen gefunden</td>
                 </tr>
               ) : (
-                deposits.map(deposit => (
-                  <tr key={deposit.id} className="hover:bg-muted/30">
-                    <td className="py-2 text-xs text-muted-foreground">
-                      {format(new Date(deposit.created_at), 'dd.MM.yyyy HH:mm', { locale: de })}
-                    </td>
-                    <td className="py-2 font-medium">{deposit.username}</td>
-                    <td className={`py-2 font-medium ${getCurrencyColor(deposit.currency)}`}>
-                      {deposit.currency}
-                    </td>
-                    <td className="py-2 text-right font-mono text-xs">
-                      {Number(deposit.requested_amount_crypto).toFixed(8)}
-                    </td>
-                    <td className="py-2 text-right font-mono text-xs">
-                      {deposit.received_amount_crypto ? Number(deposit.received_amount_crypto).toFixed(8) : '-'}
-                    </td>
-                    <td className="py-2">
-                      {getStatusBadge(deposit.status)}
-                    </td>
-                  </tr>
-                ))
+                deposits.map(deposit => {
+                  const requestedEur = calculateEurAmount(deposit.requested_amount_crypto, deposit.currency);
+                  const receivedEur = calculateEurAmount(deposit.received_amount_crypto, deposit.currency);
+                  return (
+                    <tr key={deposit.id} className="hover:bg-muted/30">
+                      <td className="py-2 text-xs text-muted-foreground">
+                        {format(new Date(deposit.created_at), 'dd.MM.yyyy HH:mm', { locale: de })}
+                      </td>
+                      <td className="py-2 font-medium">{deposit.username}</td>
+                      <td className="py-2 font-medium">
+                        <span className="flex items-center gap-1">
+                          {getCurrencyIcon(deposit.currency)}
+                          {deposit.currency}
+                        </span>
+                      </td>
+                      <td className="py-2 text-right font-mono text-xs">
+                        {Number(deposit.requested_amount_crypto).toFixed(8)}
+                      </td>
+                      <td className="py-2 text-right font-medium text-green-500">
+                        {requestedEur ? `€${requestedEur.toFixed(2)}` : '-'}
+                      </td>
+                      <td className="py-2 text-right font-mono text-xs">
+                        {deposit.received_amount_crypto ? Number(deposit.received_amount_crypto).toFixed(8) : '-'}
+                      </td>
+                      <td className="py-2">
+                        {getStatusBadge(deposit.status)}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
