@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,12 +28,14 @@ import { MarketplaceSidebar } from '@/components/marketplace/MarketplaceSidebar'
 import { ProductCardHorizontal } from '@/components/marketplace/ProductCardHorizontal';
 import { MarketplaceFilters } from '@/components/marketplace/MarketplaceFilters';
 import { MobileCategorySheet } from '@/components/marketplace/MobileCategorySheet';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { Input } from '@/components/ui/input';
 
 import { Product } from '@/types/Product';
 
 const Marketplace = () => {
   const { user, profile, loading, signOut } = useAuth();
+  const { t } = useLanguage();
   const { isModeratorOrAdmin } = useUserRole();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -619,7 +622,9 @@ const Marketplace = () => {
           <div className="flex items-center justify-between">
             <OracleLogo size="sm" className="cursor-pointer" />
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <LanguageToggle variant="icon" />
+              
               <Button 
                 variant="outline" 
                 size="sm"
@@ -642,7 +647,7 @@ const Marketplace = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/settings')}>
                     <Settings className="h-4 w-4 mr-2" />
-                    Einstellungen
+                    {t('nav.settings')}
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => {
@@ -655,7 +660,7 @@ const Marketplace = () => {
                     className="relative"
                   >
                     <Flag className="h-4 w-4 mr-2" />
-                    Meine Meldungen
+                    {t('nav.reports')}
                     {newReportMessagesCount > 0 && (
                       <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
                         {newReportMessagesCount}
@@ -673,7 +678,7 @@ const Marketplace = () => {
                     className="relative"
                   >
                     <ShoppingBag className="h-4 w-4 mr-2" />
-                    Bestellungen
+                    {t('nav.orders')}
                     {orderUpdatesCount > 0 && (
                       <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
                         {orderUpdatesCount}
@@ -682,22 +687,22 @@ const Marketplace = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/wallet')}>
                     <Wallet className="h-4 w-4 mr-2" />
-                    Wallet
+                    {t('nav.wallet')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setConversationsModalOpen(true)}>
                     <MessageCircle className="h-4 w-4 mr-2" />
-                    Nachrichten
+                    {t('nav.messages')}
                   </DropdownMenuItem>
                   {isModeratorOrAdmin && (
                     <DropdownMenuItem onClick={() => navigate('/admin')}>
                       <Settings className="h-4 w-4 mr-2" />
-                      {profile?.role === 'admin' ? 'Admin Panel' : 'Moderator Panel'}
+                      {profile?.role === 'admin' ? t('nav.admin') : t('nav.moderator')}
                     </DropdownMenuItem>
                   )}
                   {(profile?.role === 'seller' || profile?.role === 'admin') && (
                     <DropdownMenuItem onClick={() => navigate('/seller')} className="relative">
                       <Users className="h-4 w-4 mr-2" />
-                      Verkäufer Dashboard
+                      {t('nav.seller')}
                       {newOrdersCount > 0 && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
                           {newOrdersCount}
@@ -707,7 +712,7 @@ const Marketplace = () => {
                   )}
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
                     <LogOut className="h-4 w-4 mr-2" />
-                    Abmelden
+                    {t('nav.logout')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

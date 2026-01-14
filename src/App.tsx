@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { LanguageProvider } from "./contexts/LanguageContext";
 import { CartProvider } from "./hooks/useCart";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { SpotlightEffect } from "./components/SpotlightEffect";
@@ -23,7 +24,6 @@ import MyReports from "./pages/MyReports";
 import Forum from "./pages/Forum";
 import ForumPostPage from "./pages/ForumPost";
 import NotFound from "./pages/NotFound";
-
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -31,8 +31,9 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider>
-          <CartProvider>
-            <TooltipProvider>
+          <LanguageProvider>
+            <CartProvider>
+              <TooltipProvider>
               <Toaster />
               <Sonner />
               <SpotlightEffect />
@@ -95,8 +96,9 @@ const App = () => (
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>
-            </TooltipProvider>
-          </CartProvider>
+              </TooltipProvider>
+            </CartProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
