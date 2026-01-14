@@ -17,6 +17,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { DisputeModal } from './DisputeModal';
 
+interface OrderItemInfo {
+  id: string;
+  product_id: string;
+  product_title: string;
+  quantity: number;
+  price_eur: number;
+}
+
 interface EscrowHolding {
   id: string;
   seller_id: string;
@@ -30,6 +38,7 @@ interface EscrowHolding {
   auto_release_at: string;
   blockchain_tx_hash?: string | null;
   blockchain_tx_status?: string | null;
+  items: OrderItemInfo[];
 }
 
 interface EscrowStatusProps {
@@ -63,37 +72,67 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
   const [holdings, setHoldings] = useState<EscrowHolding[]>([]);
   const [loadingHoldings, setLoadingHoldings] = useState(false);
 
-  // Load escrow holdings with seller info
+  // Load escrow holdings with seller info and order items
   useEffect(() => {
     const loadHoldings = async () => {
       if (!orderId || !escrowStatus || escrowStatus === 'none') return;
       
       setLoadingHoldings(true);
       try {
-        const { data, error } = await supabase
+        // Load escrow holdings
+        const { data: holdingsData, error: holdingsError } = await supabase
           .from('escrow_holdings')
           .select('*')
           .eq('order_id', orderId);
 
-        if (error) throw error;
+        if (holdingsError) throw holdingsError;
 
-        // Get seller usernames
-        const holdingsWithUsernames = await Promise.all(
-          (data || []).map(async (holding) => {
+        // Load order items with product info
+        const { data: orderItems, error: itemsError } = await supabase
+          .from('order_items')
+          .select(`
+            id,
+            product_id,
+            quantity,
+            price_eur,
+            products (
+              title,
+              seller_id
+            )
+          `)
+          .eq('order_id', orderId);
+
+        if (itemsError) throw itemsError;
+
+        // Get seller usernames and group items by seller
+        const holdingsWithData = await Promise.all(
+          (holdingsData || []).map(async (holding) => {
             const { data: profile } = await supabase
               .from('profiles')
               .select('username')
               .eq('user_id', holding.seller_id)
               .maybeSingle();
             
+            // Filter items for this seller
+            const sellerItems = (orderItems || [])
+              .filter((item: any) => item.products?.seller_id === holding.seller_id)
+              .map((item: any) => ({
+                id: item.id,
+                product_id: item.product_id,
+                product_title: item.products?.title || 'Unbekanntes Produkt',
+                quantity: item.quantity,
+                price_eur: Number(item.price_eur)
+              }));
+            
             return {
               ...holding,
-              seller_username: profile?.username || 'Unbekannt'
+              seller_username: profile?.username || 'Unbekannt',
+              items: sellerItems
             };
           })
         );
 
-        setHoldings(holdingsWithUsernames);
+        setHoldings(holdingsWithData);
       } catch (error) {
         console.error('Error loading escrow holdings:', error);
       } finally {
@@ -298,18 +337,36 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
               return (
                 <div 
                   key={holding.id} 
-                  className="p-2 bg-background/50 rounded border border-blue-100 dark:border-blue-800"
+                  className="p-3 bg-background/50 rounded border border-blue-100 dark:border-blue-800"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <User className="h-3 w-3 text-muted-foreground" />
                       <span className="text-sm font-medium">{holding.seller_username}</span>
-                      <Badge variant="outline" className="text-xs">
-                        €{Number(holding.amount_eur).toFixed(2)}
-                      </Badge>
                     </div>
                     {getStatusBadge(holding.status)}
                   </div>
+
+                  {/* Show items from this seller */}
+                  {holding.items && holding.items.length > 0 && (
+                    <div className="mb-3 p-2 bg-muted/50 rounded text-xs space-y-1">
+                      <p className="font-medium text-muted-foreground mb-1">Artikel:</p>
+                      {holding.items.map((item) => (
+                        <div key={item.id} className="flex justify-between items-center">
+                          <span className="truncate flex-1 mr-2">
+                            {item.quantity}x {item.product_title}
+                          </span>
+                          <span className="font-medium whitespace-nowrap">
+                            €{item.price_eur.toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                      <div className="pt-1 mt-1 border-t border-muted flex justify-between font-medium">
+                        <span>Gesamt:</span>
+                        <span>€{Number(holding.amount_eur).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  )}
                   
                   {remainingDays > 0 && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
@@ -485,19 +542,35 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
         )}
 
         {/* Show released holdings info */}
-        {releasedHoldings.length > 0 && (
+        {releasedHoldings.length > 0 && hasMultipleSellers && (
           <div className="space-y-2 pt-2 border-t border-green-200 dark:border-green-700">
+            <p className="text-xs text-muted-foreground">Freigegebene Zahlungen:</p>
             {releasedHoldings.map((holding) => (
               <div 
                 key={holding.id}
-                className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-950/30 rounded text-xs"
+                className="p-2 bg-green-50 dark:bg-green-950/30 rounded text-xs"
               >
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-3 w-3 text-green-600" />
-                  <span>{holding.seller_username}</span>
-                  <span className="text-muted-foreground">€{Number(holding.amount_eur).toFixed(2)}</span>
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-3 w-3 text-green-600" />
+                    <span className="font-medium">{holding.seller_username}</span>
+                  </div>
+                  {getStatusBadge(holding.status)}
                 </div>
-                {getStatusBadge(holding.status)}
+                {/* Show items for released holding */}
+                {holding.items && holding.items.length > 0 && (
+                  <div className="mt-1 pl-5 space-y-0.5 text-muted-foreground">
+                    {holding.items.map((item) => (
+                      <div key={item.id} className="flex justify-between">
+                        <span className="truncate">{item.quantity}x {item.product_title}</span>
+                        <span>€{item.price_eur.toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <div className="font-medium text-green-700 dark:text-green-400 pt-0.5">
+                      Gesamt: €{Number(holding.amount_eur).toFixed(2)}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
