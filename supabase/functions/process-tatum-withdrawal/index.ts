@@ -184,25 +184,33 @@ serve(async (req) => {
       .eq('currency', currency)
       .single()
 
-    // DB fields: min_amount_eur, base_fee_eur, percentage_fee (decimal e.g. 0.01 = 1%)
+    // DB fields: min_amount_eur, base_fee_eur, percentage_fee (decimal e.g. 0.01 = 1%), network_fee_crypto
     const minWithdrawal = feeData?.min_amount_eur || (currency === 'BTC' ? 20 : 5)
-    const baseFee = feeData?.base_fee_eur || (currency === 'BTC' ? 2 : 1)
+    const baseFeeEur = feeData?.base_fee_eur || (currency === 'BTC' ? 2 : 1)
     const percentFeeRate = feeData?.percentage_fee || 0.01 // Already decimal
+    const networkFeeCrypto = feeData?.network_fee_crypto || (currency === 'BTC' ? 0.00005 : 0.001)
 
     if (amountEur < minWithdrawal) {
       throw new Error(`Minimum withdrawal is €${minWithdrawal}`)
     }
 
-    // Calculate fees: base_fee + (amount * percentage_fee)
-    const percentFee = amountEur * percentFeeRate
-    const totalFee = baseFee + percentFee
-    const netAmountEur = amountEur - totalFee
-
     // Get crypto prices
     const prices = await getCryptoPrices()
     const cryptoPrice = currency === 'BTC' ? prices.btc : prices.ltc
+
+    // Calculate fees: base_fee + (amount * percentage_fee) + network_fee_crypto (converted to EUR)
+    const percentFeeEur = amountEur * percentFeeRate
+    const networkFeeEur = networkFeeCrypto * cryptoPrice
+    const totalFeeEur = baseFeeEur + percentFeeEur + networkFeeEur
+    const netAmountEur = amountEur - totalFeeEur
+
+    if (netAmountEur <= 0) {
+      throw new Error('Amount too low after fees')
+    }
+
     const cryptoAmount = netAmountEur / cryptoPrice
 
+    console.log(`   Fees: €${totalFeeEur.toFixed(2)} (base €${baseFeeEur.toFixed(2)} + ${(percentFeeRate * 100).toFixed(2)}% + ${networkFeeCrypto} ${currency})`)
     console.log(`   Net: €${netAmountEur.toFixed(2)}, Crypto: ${cryptoAmount.toFixed(8)} ${currency}`)
 
     // Check user's internal balance
@@ -247,13 +255,16 @@ serve(async (req) => {
     const poolBalance = await getPoolBalance(currency, poolData.address, tatumApiKey)
     console.log(`   Pool balance: ${poolBalance} ${currency}`)
 
-    if (poolBalance < cryptoAmount) {
+    // Pool needs to cover the NET payout + estimated network fee
+    const requiredPoolCrypto = cryptoAmount + networkFeeCrypto
+
+    if (poolBalance < requiredPoolCrypto) {
       // Log low liquidity alert
       await supabase.from('admin_alerts').insert({
         alert_type: 'low_liquidity',
         severity: 'high',
-        message: `${currency} pool has insufficient liquidity. Requested: ${cryptoAmount} ${currency}, Available: ${poolBalance} ${currency}`,
-        metadata: { currency, requested: cryptoAmount, available: poolBalance }
+        message: `${currency} pool has insufficient liquidity. Requested: ${cryptoAmount} ${currency} (+ fee ${networkFeeCrypto}), Available: ${poolBalance} ${currency}`,
+        metadata: { currency, requested: cryptoAmount, network_fee_crypto: networkFeeCrypto, available: poolBalance }
       }).catch(() => {})
       
       throw new Error(`Insufficient pool liquidity. Please try a smaller amount or wait for pool to be refilled.`)
@@ -268,7 +279,7 @@ serve(async (req) => {
         amount_eur: amountEur,
         amount_crypto: cryptoAmount,
         destination_address: destinationAddress,
-        fee_eur: totalFee,
+        fee_eur: totalFeeEur,
         status: 'processing'
       })
       .select()
@@ -289,11 +300,12 @@ serve(async (req) => {
       .eq('user_id', user.id)
 
     // Create pending transaction record
-    const amountField = currency === 'BTC' ? 'amount_btc' : 'amount_ltc'
     await supabase.from('transactions').insert({
       user_id: user.id,
       type: 'withdrawal',
-      [amountField]: -requiredCrypto,
+      amount_eur: -amountEur,
+      amount_btc: currency === 'BTC' ? -requiredCrypto : 0,
+      amount_ltc: currency === 'LTC' ? -requiredCrypto : null,
       status: 'pending',
       description: `Withdrawal to ${destinationAddress.substring(0, 10)}...`
     })
@@ -355,8 +367,8 @@ serve(async (req) => {
       .order('created_at', { ascending: false })
       .limit(1)
 
-    // Update pool balance in database
-    const newPoolBalance = poolBalance - cryptoAmount
+    // Update pool balance in database (approximate: net payout + configured network fee)
+    const newPoolBalance = poolBalance - cryptoAmount - networkFeeCrypto
     await supabase
       .from('admin_fee_addresses')
       .update({ balance: newPoolBalance })
@@ -365,18 +377,19 @@ serve(async (req) => {
 
     console.log(`🎉 Withdrawal completed! TxHash: ${txHash}`)
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        txHash,
-        amountCrypto: cryptoAmount,
-        amountEur: netAmountEur,
-        feeEur: totalFee,
-        currency,
-        destinationAddress
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+      return new Response(
+        JSON.stringify({
+          success: true,
+          txHash,
+          amountCrypto: cryptoAmount,
+          amountEur: netAmountEur,
+          feeEur: totalFeeEur,
+          currency,
+          destinationAddress,
+          networkFeeCrypto
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
 
   } catch (error) {
     console.error('❌ Withdrawal error:', error)

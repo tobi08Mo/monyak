@@ -209,25 +209,34 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
   const calculateWithdrawal = () => {
     const amountEur = parseFloat(amount);
-    if (!amountEur || !getCurrentFee()) return null;
-
-    const fee = getCurrentFee()!;
-    const percentageFee = amountEur * fee.percentage_fee;
-    const totalFee = fee.base_fee_eur + percentageFee;
-    const netAmount = amountEur - totalFee;
-
+    const fee = getCurrentFee();
     const cryptoPrice = selectedCrypto === 'BTC' ? btcPrice : ltcPrice;
-    const cryptoAmount = cryptoPrice ? netAmount / cryptoPrice : 0;
+
+    if (!amountEur || !fee || !cryptoPrice) return null;
+
+    // Fees: base + percentage (percentage_fee is decimal, e.g. 0.01 = 1%) + network fee (crypto -> EUR)
+    const percentageFeeEur = amountEur * fee.percentage_fee;
+    const networkFeeEur = fee.network_fee_crypto * cryptoPrice;
+    const totalFeeEur = fee.base_fee_eur + percentageFeeEur + networkFeeEur;
+    const netAmountEur = amountEur - totalFeeEur;
+
+    const cryptoAmountNet = netAmountEur / cryptoPrice;
+
+    // IMPORTANT: Backend deducts the GROSS amount from the user's crypto balance
+    // (amountEur / cryptoPrice). Fees reduce what the user receives.
+    const cryptoRequiredGross = amountEur / cryptoPrice;
 
     return {
-      totalFee,
-      netAmount,
-      cryptoAmount
+      totalFeeEur,
+      netAmountEur,
+      cryptoAmountNet,
+      cryptoRequiredGross,
+      networkFeeEur,
     };
   };
 
   // Calculate max withdrawal based on balance, limits, and pool liquidity
-  // IMPORTANT: Must account for fees - user's balance must cover the crypto equivalent of the gross EUR amount
+  // IMPORTANT: Backend requires the user's balance to cover the GROSS EUR amount.
   const getMaxWithdrawal = () => {
     if (!balance || !limits || !fees.length) return 0;
 
@@ -238,46 +247,34 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     if (!cryptoPrice) return 0;
 
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
-    
-    // Calculate max EUR amount that can be withdrawn given the user's crypto balance
-    // The user needs enough crypto to cover: (netAmountEUR / cryptoPrice)
-    // Where netAmountEUR = grossEUR - baseFee - (grossEUR * percentageFee)
-    // So: cryptoNeeded = (grossEUR - baseFee - grossEUR * percentageFee) / cryptoPrice
-    // Solving for grossEUR when cryptoNeeded = currentBalance:
-    // currentBalance * cryptoPrice = grossEUR - baseFee - grossEUR * percentageFee
-    // currentBalance * cryptoPrice = grossEUR * (1 - percentageFee) - baseFee
-    // grossEUR = (currentBalance * cryptoPrice + baseFee) / (1 - percentageFee)
-    // But we need to ensure netAmount > 0, so we use the balance directly for crypto coverage
-    
-    // Max EUR based on balance (accounting for fees)
-    // User's crypto balance covers the NET amount after fees
-    const balanceInEurNet = currentBalance * cryptoPrice;
-    // Reverse calculate: if netAmount = balanceInEurNet, what's the gross?
-    // netAmount = gross - baseFee - gross * percentageFee
-    // netAmount = gross * (1 - percentageFee) - baseFee
-    // gross = (netAmount + baseFee) / (1 - percentageFee)
-    const maxGrossFromBalance = (balanceInEurNet + fee.base_fee_eur) / (1 - fee.percentage_fee);
 
-    // Pool liquidity limit (also needs to cover net amount)
+    // Max gross EUR based on user's crypto balance
+    const maxGrossFromBalance = currentBalance * cryptoPrice;
+
+    // Pool liquidity limit (pool must cover NET payout + network fee); keep 5% safety buffer
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
-    const poolNetEur = currentPoolBalance !== null ? currentPoolBalance * cryptoPrice * 0.95 : Infinity;
-    const maxGrossFromPool = poolNetEur !== Infinity 
-      ? (poolNetEur + fee.base_fee_eur) / (1 - fee.percentage_fee)
+    const poolBalanceSafe = currentPoolBalance !== null ? currentPoolBalance * 0.95 : Infinity;
+    const poolNetEurMax = poolBalanceSafe !== Infinity ? poolBalanceSafe * cryptoPrice : Infinity;
+
+    const networkFeeEur = fee.network_fee_crypto * cryptoPrice;
+    const maxGrossFromPool = poolNetEurMax !== Infinity
+      ? (poolNetEurMax + fee.base_fee_eur + networkFeeEur) / (1 - fee.percentage_fee)
       : Infinity;
 
-    // Daily/monthly remaining (these are gross amounts)
+    // Daily/monthly remaining are gross amounts
     const dailyRemaining = limits.withdrawal_limit_daily_eur - limits.daily_spent;
     const monthlyRemaining = limits.withdrawal_limit_monthly_eur - limits.monthly_spent;
 
-    // Get the minimum of all constraints
     const maxAmount = Math.min(maxGrossFromBalance, maxGrossFromPool, dailyRemaining, monthlyRemaining);
-    
-    // Ensure the result is at least the minimum amount or 0
     const result = Math.max(0, Math.floor(maxAmount * 100) / 100);
-    
-    // If result is less than minimum, return 0 (can't withdraw)
+
     if (result < fee.min_amount_eur) return 0;
-    
+
+    // Ensure net > 0 after all fees
+    const totalFeeEur = fee.base_fee_eur + result * fee.percentage_fee + networkFeeEur;
+    const netEur = result - totalFeeEur;
+    if (netEur <= 0) return 0;
+
     return result;
   };
 
@@ -301,12 +298,13 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       return { valid: false, error: `Mindestbetrag ist ${fee.min_amount_eur} EUR` };
     }
 
-    if (calculation.netAmount <= 0) {
+    if (calculation.netAmountEur <= 0) {
       return { valid: false, error: 'Betrag nach Gebühren zu gering' };
     }
 
+    // IMPORTANT: Backend deducts the GROSS crypto amount from the user's balance
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
-    if (currentBalance < calculation.cryptoAmount) {
+    if (currentBalance < calculation.cryptoRequiredGross) {
       return { valid: false, error: 'Unzureichendes Guthaben' };
     }
 
@@ -333,12 +331,14 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       }
     }
 
-    // Check pool liquidity
+    // Check pool liquidity (pool needs to cover NET payout + network fee)
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
-    if (currentPoolBalance !== null && currentPoolBalance < calculation.cryptoAmount) {
-      return { 
-        valid: false, 
-        error: `Unzureichende Pool-Liquidität. Der ${selectedCrypto}-Pool hat aktuell nur ${currentPoolBalance.toFixed(8)} ${selectedCrypto} verfügbar.` 
+    const requiredPoolCrypto = calculation.cryptoAmountNet + fee.network_fee_crypto;
+
+    if (currentPoolBalance !== null && currentPoolBalance < requiredPoolCrypto) {
+      return {
+        valid: false,
+        error: `Unzureichende Pool-Liquidität. Der ${selectedCrypto}-Pool hat aktuell nur ${currentPoolBalance.toFixed(8)} ${selectedCrypto} verfügbar.`
       };
     }
 
@@ -388,13 +388,27 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
     } catch (error: any) {
       console.error('Withdrawal error:', error);
-      
+
       // Parse error message for better UX
-      let errorMessage = error.message || "Auszahlung konnte nicht verarbeitet werden";
-      
+      let errorMessage = error?.message || "Auszahlung konnte nicht verarbeitet werden";
+
+      // Supabase sometimes wraps function errors like:
+      // "Edge function returned 400: Error, {\"success\":false,\"error\":\"...\"}"
+      if (typeof errorMessage === 'string') {
+        const match = errorMessage.match(/\{[\s\S]*\}$/);
+        if (match) {
+          try {
+            const parsed = JSON.parse(match[0]);
+            if (parsed?.error) errorMessage = parsed.error;
+          } catch {
+            // ignore
+          }
+        }
+      }
+
       // Refresh pool liquidity on any error
       fetchPoolLiquidity();
-      
+
       toast({
         title: "Auszahlung fehlgeschlagen",
         description: errorMessage,
@@ -570,11 +584,11 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
             <div className="p-3 bg-muted rounded-lg space-y-2 text-sm">
               <div className="flex justify-between">
                 <span>Gebühren:</span>
-                <span>{calculation.totalFee.toFixed(2)} EUR</span>
+                <span>{calculation.totalFeeEur.toFixed(2)} EUR</span>
               </div>
               <div className="flex justify-between font-semibold text-base">
                 <span>Du erhältst:</span>
-                <span className="text-primary">≈ {calculation.cryptoAmount.toFixed(8)} {selectedCrypto}</span>
+                <span className="text-primary">≈ {calculation.cryptoAmountNet.toFixed(8)} {selectedCrypto}</span>
               </div>
             </div>
           )}
