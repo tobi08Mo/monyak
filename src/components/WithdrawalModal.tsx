@@ -227,27 +227,58 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
   };
 
   // Calculate max withdrawal based on balance, limits, and pool liquidity
+  // IMPORTANT: Must account for fees - user's balance must cover the crypto equivalent of the gross EUR amount
   const getMaxWithdrawal = () => {
     if (!balance || !limits || !fees.length) return 0;
+
+    const fee = getCurrentFee();
+    if (!fee) return 0;
 
     const cryptoPrice = selectedCrypto === 'BTC' ? btcPrice : ltcPrice;
     if (!cryptoPrice) return 0;
 
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
-    const balanceInEur = currentBalance * cryptoPrice;
+    
+    // Calculate max EUR amount that can be withdrawn given the user's crypto balance
+    // The user needs enough crypto to cover: (netAmountEUR / cryptoPrice)
+    // Where netAmountEUR = grossEUR - baseFee - (grossEUR * percentageFee)
+    // So: cryptoNeeded = (grossEUR - baseFee - grossEUR * percentageFee) / cryptoPrice
+    // Solving for grossEUR when cryptoNeeded = currentBalance:
+    // currentBalance * cryptoPrice = grossEUR - baseFee - grossEUR * percentageFee
+    // currentBalance * cryptoPrice = grossEUR * (1 - percentageFee) - baseFee
+    // grossEUR = (currentBalance * cryptoPrice + baseFee) / (1 - percentageFee)
+    // But we need to ensure netAmount > 0, so we use the balance directly for crypto coverage
+    
+    // Max EUR based on balance (accounting for fees)
+    // User's crypto balance covers the NET amount after fees
+    const balanceInEurNet = currentBalance * cryptoPrice;
+    // Reverse calculate: if netAmount = balanceInEurNet, what's the gross?
+    // netAmount = gross - baseFee - gross * percentageFee
+    // netAmount = gross * (1 - percentageFee) - baseFee
+    // gross = (netAmount + baseFee) / (1 - percentageFee)
+    const maxGrossFromBalance = (balanceInEurNet + fee.base_fee_eur) / (1 - fee.percentage_fee);
 
-    // Pool liquidity limit
+    // Pool liquidity limit (also needs to cover net amount)
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
-    const poolLiquidityInEur = currentPoolBalance !== null ? currentPoolBalance * cryptoPrice : Infinity;
+    const poolNetEur = currentPoolBalance !== null ? currentPoolBalance * cryptoPrice * 0.95 : Infinity;
+    const maxGrossFromPool = poolNetEur !== Infinity 
+      ? (poolNetEur + fee.base_fee_eur) / (1 - fee.percentage_fee)
+      : Infinity;
 
-    // Daily/monthly remaining
+    // Daily/monthly remaining (these are gross amounts)
     const dailyRemaining = limits.withdrawal_limit_daily_eur - limits.daily_spent;
     const monthlyRemaining = limits.withdrawal_limit_monthly_eur - limits.monthly_spent;
 
     // Get the minimum of all constraints
-    const maxAmount = Math.min(balanceInEur, poolLiquidityInEur * 0.95, dailyRemaining, monthlyRemaining);
+    const maxAmount = Math.min(maxGrossFromBalance, maxGrossFromPool, dailyRemaining, monthlyRemaining);
     
-    return Math.max(0, Math.floor(maxAmount * 100) / 100); // Round down to 2 decimals
+    // Ensure the result is at least the minimum amount or 0
+    const result = Math.max(0, Math.floor(maxAmount * 100) / 100);
+    
+    // If result is less than minimum, return 0 (can't withdraw)
+    if (result < fee.min_amount_eur) return 0;
+    
+    return result;
   };
 
   const handleSetMaxAmount = () => {
