@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Package } from 'lucide-react';
+import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 import { Product } from '@/types/Product';
 import { cn } from '@/lib/utils';
 
@@ -130,13 +131,13 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
           </div>
           {btcPrice && (
             <div className="text-xs text-muted-foreground flex items-center gap-1 justify-end">
-              <span className="text-orange-500">₿</span>
+              <BitcoinIcon size="xs" />
               {btcPrice.toFixed(6)}
             </div>
           )}
           {ltcPrice && (
             <div className="text-xs text-muted-foreground flex items-center gap-1 justify-end">
-              <span className="text-gray-400">Ł</span>
+              <LitecoinIcon size="xs" />
               {ltcPrice.toFixed(4)}
             </div>
           )}
