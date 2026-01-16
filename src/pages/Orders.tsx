@@ -147,6 +147,7 @@ const Orders: React.FC = () => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
+        // Single query: Fetch orders with all related data in one go
         const { data: ordersData, error: ordersError } = await supabase
           .from('orders')
           .select('*')
@@ -155,57 +156,88 @@ const Orders: React.FC = () => {
 
         if (ordersError) throw ordersError;
         const ordersList = ordersData || [];
+        
+        if (ordersList.length === 0) {
+          setOrders([]);
+          setItemsByOrder({});
+          setIsLoading(false);
+          return;
+        }
 
-        const ordersWithSellers = await Promise.all(
-          ordersList.map(async (order: any) => {
-            const { data: orderItems } = await supabase
-              .from('order_items')
-              .select(`
-                product_id,
-                products!inner(seller_id, profiles!inner(username))
-              `)
-              .eq('order_id', order.id);
+        const orderIds = ordersList.map((o: any) => o.id);
 
-            const sellers = orderItems?.map((item: any) => ({
-              seller_id: item.products.seller_id,
-              seller_username: item.products.profiles.username,
-              has_review: false
-            })) || [];
+        // Batch fetch all order items with products and seller info in ONE query
+        const { data: allOrderItems } = await supabase
+          .from('order_items')
+          .select(`
+            order_id,
+            product_id,
+            products!inner(seller_id, profiles!inner(username))
+          `)
+          .in('order_id', orderIds);
 
-            if (sellers.length > 0) {
-              const { data: reviews } = await supabase
-                .from('reviews')
-                .select('seller_id')
-                .eq('order_id', order.id)
-                .eq('reviewer_id', user.id);
+        // Batch fetch all reviews for these orders in ONE query
+        const { data: allReviews } = await supabase
+          .from('reviews')
+          .select('order_id, seller_id')
+          .in('order_id', orderIds)
+          .eq('reviewer_id', user.id);
 
-              const reviewedSellerIds = new Set(reviews?.map(r => r.seller_id) || []);
-              sellers.forEach(seller => {
-                seller.has_review = reviewedSellerIds.has(seller.seller_id);
+        // Batch fetch all escrow data in ONE query
+        const { data: allEscrowData } = await supabase
+          .from('escrow_holdings')
+          .select('order_id, blockchain_tx_hash, blockchain_tx_status')
+          .in('order_id', orderIds);
+
+        // Build lookup maps for O(1) access
+        const reviewedByOrder = new Map<string, Set<string>>();
+        (allReviews || []).forEach((r: any) => {
+          if (!reviewedByOrder.has(r.order_id)) {
+            reviewedByOrder.set(r.order_id, new Set());
+          }
+          reviewedByOrder.get(r.order_id)!.add(r.seller_id);
+        });
+
+        const escrowByOrder = new Map<string, any>();
+        (allEscrowData || []).forEach((e: any) => {
+          escrowByOrder.set(e.order_id, e);
+        });
+
+        const itemsByOrderId = new Map<string, any[]>();
+        (allOrderItems || []).forEach((item: any) => {
+          if (!itemsByOrderId.has(item.order_id)) {
+            itemsByOrderId.set(item.order_id, []);
+          }
+          itemsByOrderId.get(item.order_id)!.push(item);
+        });
+
+        // Build final orders with sellers
+        const ordersWithSellers = ordersList.map((order: any) => {
+          const orderItems = itemsByOrderId.get(order.id) || [];
+          const reviewedSellers = reviewedByOrder.get(order.id) || new Set();
+          const escrowData = escrowByOrder.get(order.id);
+
+          const sellersMap = new Map<string, { seller_id: string; seller_username: string; has_review: boolean }>();
+          orderItems.forEach((item: any) => {
+            const sellerId = item.products.seller_id;
+            if (!sellersMap.has(sellerId)) {
+              sellersMap.set(sellerId, {
+                seller_id: sellerId,
+                seller_username: item.products.profiles.username,
+                has_review: reviewedSellers.has(sellerId)
               });
             }
+          });
 
-            // Fetch escrow blockchain data
-            const { data: escrowData } = await supabase
-              .from('escrow_holdings')
-              .select('blockchain_tx_hash, blockchain_tx_status')
-              .eq('order_id', order.id)
-              .maybeSingle();
-
-            return {
-              ...order,
-              sellers: sellers.filter((seller, index, self) => 
-                index === self.findIndex(s => s.seller_id === seller.seller_id)
-              ),
-              blockchain_tx_hash: escrowData?.blockchain_tx_hash || null,
-              blockchain_tx_status: escrowData?.blockchain_tx_status || null
-            };
-          })
-        );
+          return {
+            ...order,
+            sellers: Array.from(sellersMap.values()),
+            blockchain_tx_hash: escrowData?.blockchain_tx_hash || null,
+            blockchain_tx_status: escrowData?.blockchain_tx_status || null
+          };
+        });
 
         setOrders(ordersWithSellers as any);
-        
-        const orderIds = ordersList.map((o: any) => o.id);
         await fetchOrderItems(orderIds, user.id);
       } catch (e) {
         console.error('Fehler beim Laden der Bestellungen:', e);
