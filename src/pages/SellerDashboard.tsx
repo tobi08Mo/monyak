@@ -1037,7 +1037,7 @@ const fetchOrders = async () => {
                                 {/* Digital content delivery button */}
                                 {item.product_type === 'digital' && (
                                   <div className="mt-1">
-                                    {item.digital_content ? (
+                                     {(item.digital_content || (item.digital_content_images && item.digital_content_images.length > 0) || (item.digital_content_files && item.digital_content_files.length > 0)) ? (
                                       <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                           <span className="text-green-600 text-xs">✓ Daten geliefert</span>
@@ -1060,10 +1060,60 @@ const fetchOrders = async () => {
                                           </Button>
                                         </div>
                                         <div className="bg-muted p-2 rounded text-xs">
-                                          <p className="font-medium text-foreground mb-1">Eingegebene Daten:</p>
-                                          <pre className="whitespace-pre-wrap break-all font-mono text-muted-foreground">
-                                            {item.digital_content}
-                                          </pre>
+                                           <p className="font-medium text-foreground mb-1">Gelieferte Daten:</p>
+                                           {item.digital_content && (
+                                             <pre className="whitespace-pre-wrap break-all font-mono text-muted-foreground mb-2">
+                                               {item.digital_content}
+                                             </pre>
+                                           )}
+                                           {item.digital_content_images && item.digital_content_images.length > 0 && (
+                                             <div className="mt-2">
+                                               <p className="text-xs font-medium text-muted-foreground mb-1">Bilder:</p>
+                                               <div className="flex flex-wrap gap-2">
+                                                 {item.digital_content_images.map((url, idx) => (
+                                                   <a key={idx} href={url} target="_blank" rel="noopener noreferrer">
+                                                     <img
+                                                       src={url}
+                                                       alt={`Bild ${idx + 1}`}
+                                                       className="w-20 h-20 object-cover rounded-lg border hover:opacity-80 transition-opacity"
+                                                     />
+                                                   </a>
+                                                 ))}
+                                               </div>
+                                             </div>
+                                           )}
+                                           {item.digital_content_files && item.digital_content_files.length > 0 && (
+                                             <div className="mt-2">
+                                               <p className="text-xs font-medium text-muted-foreground mb-1">Dateien:</p>
+                                               <div className="space-y-1">
+                                                 {item.digital_content_files.map((url, idx) => {
+                                                   const fileName = (() => {
+                                                     try {
+                                                       const urlObj = new URL(url);
+                                                       const pathParts = urlObj.pathname.split('/');
+                                                       const fullName = pathParts[pathParts.length - 1];
+                                                       const underscoreIndex = fullName.indexOf('_');
+                                                       return underscoreIndex !== -1 ? fullName.substring(underscoreIndex + 1) : fullName;
+                                                     } catch {
+                                                       return `Datei ${idx + 1}`;
+                                                     }
+                                                   })();
+                                                   return (
+                                                     <a
+                                                       key={idx}
+                                                       href={url}
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       className="flex items-center gap-2 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                                                     >
+                                                       <FileText className="h-3 w-3" />
+                                                       {fileName}
+                                                     </a>
+                                                   );
+                                                 })}
+                                               </div>
+                                             </div>
+                                           )}
                                         </div>
                                       </div>
                                     ) : (
