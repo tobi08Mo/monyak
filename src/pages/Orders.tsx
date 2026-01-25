@@ -131,7 +131,7 @@ const Orders: React.FC = () => {
         digital_content: it.digital_content || null,
         digital_content_delivered_at: it.digital_content_delivered_at || null,
         digital_content_images: it.digital_content_images || null,
-        digital_content_files: (it as any).digital_content_files || null,
+        digital_content_files: it.digital_content_files || null,
         seller_id: it.products?.seller_id || undefined,
         seller_username: it.products?.profiles?.username || 'Unbekannt',
         has_review: reviewedProducts.has(`${it.order_id}-${it.product_id}`)
@@ -582,7 +582,7 @@ const Orders: React.FC = () => {
                                       Der Verkäufer bereitet die digitalen Daten für folgende Produkte vor:
                                     </p>
                                     <ul className="text-xs text-yellow-700 dark:text-yellow-300 mt-1 list-disc pl-4">
-                                      {digitalItems.filter(it => !it.digital_content).map((item) => (
+                                      {digitalItems.filter(it => !it.digital_content && (!it.digital_content_images || it.digital_content_images.length === 0) && (!it.digital_content_files || it.digital_content_files.length === 0)).map((item) => (
                                         <li key={item.id}>{item.product_title}</li>
                                       ))}
                                     </ul>
