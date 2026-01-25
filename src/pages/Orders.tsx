@@ -482,9 +482,17 @@ const Orders: React.FC = () => {
                             );
                             if (digitalItems.length === 0) return null;
                             
-                            // Check if any digital item has content delivered
-                            const hasDeliveredContent = digitalItems.some(it => it.digital_content);
-                            const hasWaitingContent = digitalItems.some(it => !it.digital_content);
+                            // Check if any digital item has content delivered (text, images, or files)
+                            const hasDeliveredContent = digitalItems.some(it => 
+                              it.digital_content || 
+                              (it.digital_content_images && it.digital_content_images.length > 0) || 
+                              (it.digital_content_files && it.digital_content_files.length > 0)
+                            );
+                            const hasWaitingContent = digitalItems.some(it => 
+                              !it.digital_content && 
+                              (!it.digital_content_images || it.digital_content_images.length === 0) && 
+                              (!it.digital_content_files || it.digital_content_files.length === 0)
+                            );
                             
                             return (
                               <div className="mt-4 space-y-3">
