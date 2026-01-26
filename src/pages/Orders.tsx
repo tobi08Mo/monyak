@@ -92,7 +92,7 @@ const Orders: React.FC = () => {
           title,
           product_type,
           seller_id,
-          profiles:seller_id (username)
+        profiles!products_seller_id_fkey (username)
         )
       `)
       .in('order_id', orderIds);
