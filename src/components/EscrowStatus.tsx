@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Shield, CheckCircle, Clock, RefreshCw, AlertTriangle, Timer, ExternalLink, User } from 'lucide-react';
+import { Shield, CheckCircle, Clock, RefreshCw, AlertTriangle, ExternalLink, User } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -237,68 +237,8 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
     return diffDays;
   };
 
-  // Calculate time until dispute can be opened
-  const getDisputeAvailableAt = () => {
-    const orderDate = new Date(orderCreatedAt);
-    const requiredDays = isDigitalProduct ? 2 : 5;
-    return new Date(orderDate.getTime() + requiredDays * 24 * 60 * 60 * 1000);
-  };
 
-  // State for real-time countdown
-  const [timeUntilDispute, setTimeUntilDispute] = useState<{
-    days: number;
-    hours: number;
-    minutes: number;
-    seconds: number;
-    canDispute: boolean;
-  }>({ days: 0, hours: 0, minutes: 0, seconds: 0, canDispute: false });
 
-  useEffect(() => {
-    const calculateTimeRemaining = () => {
-      const hasHeldHoldings = holdings.some(h => h.status === 'held');
-      if (!hasHeldHoldings) {
-        return { days: 0, hours: 0, minutes: 0, seconds: 0, canDispute: false };
-      }
-
-      const now = new Date();
-      const disputeAvailableAt = getDisputeAvailableAt();
-      const diffMs = disputeAvailableAt.getTime() - now.getTime();
-
-      if (diffMs <= 0) {
-        return { days: 0, hours: 0, minutes: 0, seconds: 0, canDispute: true };
-      }
-
-      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
-
-      return { days, hours, minutes, seconds, canDispute: false };
-    };
-
-    setTimeUntilDispute(calculateTimeRemaining());
-    const interval = setInterval(() => {
-      setTimeUntilDispute(calculateTimeRemaining());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [orderCreatedAt, isDigitalProduct, holdings]);
-
-  const formatTimeRemaining = () => {
-    const { days, hours, minutes, seconds } = timeUntilDispute;
-    
-    if (days > 0) {
-      return `${days}T ${hours}h ${minutes}m ${seconds}s`;
-    } else if (hours > 0) {
-      return `${hours}h ${minutes}m ${seconds}s`;
-    } else if (minutes > 0) {
-      return `${minutes}m ${seconds}s`;
-    } else {
-      return `${seconds}s`;
-    }
-  };
-
-  const disputeEnabled = timeUntilDispute.canDispute;
   const heldHoldings = holdings.filter(h => h.status === 'held');
   const releasedHoldings = holdings.filter(h => h.status === 'released');
   const hasMultipleSellers = holdings.length > 1;
@@ -427,7 +367,6 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                       size="sm" 
                       variant="destructive"
                       className="flex-1"
-                      disabled={!disputeEnabled}
                       onClick={() => {
                         setDisputeTarget({
                           sellerId: holding.seller_id,
@@ -437,17 +376,8 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                         setShowDisputeModal(true);
                       }}
                     >
-                      {disputeEnabled ? (
-                        <>
-                          <AlertTriangle className="h-3 w-3 mr-1" />
-                          Dispute
-                        </>
-                      ) : (
-                        <>
-                          <Timer className="h-3 w-3 mr-1" />
-                          <span className="font-mono text-xs">{formatTimeRemaining()}</span>
-                        </>
-                      )}
+                      <AlertTriangle className="h-3 w-3 mr-1" />
+                      Dispute
                     </Button>
                   </div>
                 </div>
@@ -517,7 +447,6 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                 size="sm" 
                 variant="destructive"
                 className="flex-1"
-                disabled={!disputeEnabled}
                 onClick={() => {
                   const holding = heldHoldings[0];
                   if (holding) {
@@ -530,35 +459,11 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   setShowDisputeModal(true);
                 }}
               >
-                {disputeEnabled ? (
-                  <>
-                    <AlertTriangle className="h-4 w-4 mr-2" />
-                    Dispute öffnen
-                  </>
-                ) : (
-                  <>
-                    <Timer className="h-4 w-4 mr-2" />
-                    <span className="font-mono">{formatTimeRemaining()}</span>
-                  </>
-                )}
+                <AlertTriangle className="h-4 w-4 mr-2" />
+                Dispute öffnen
               </Button>
             </div>
-
-            {!disputeEnabled && (
-              <p className="text-xs text-muted-foreground">
-                Du kannst einen Dispute öffnen, wenn {isDigitalProduct ? '2' : '5'} Tage vergangen sind.
-              </p>
-            )}
           </>
-        )}
-
-        {/* Info about dispute timer for multi-seller orders */}
-        {hasMultipleSellers && heldHoldings.length > 0 && !disputeEnabled && (
-          <div className="pt-2 border-t border-blue-200 dark:border-blue-700">
-            <p className="text-xs text-muted-foreground">
-              Du kannst einen Dispute pro Verkäufer öffnen, wenn {isDigitalProduct ? '2' : '5'} Tage vergangen sind.
-            </p>
-          </div>
         )}
 
         {/* Show released holdings info */}
