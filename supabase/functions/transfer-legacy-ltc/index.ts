@@ -119,48 +119,17 @@ serve(async (req) => {
     const privateKeyWIF = await decryptPrivateKey(feeAddress.private_key_encrypted, supabaseServiceKey)
     console.log('✅ Private key decrypted, length:', privateKeyWIF.length)
 
-    // Calculate amount to send (in satoshi) - leave 10000 satoshi (0.0001 LTC) for fee
-    const networkFeeSatoshi = 10000
+    // Calculate amount to send (in satoshi) - leave 20000 satoshi (0.0002 LTC) for fee
+    const networkFeeSatoshi = 20000
     const amountToSendSatoshi = actualBalanceSatoshi - networkFeeSatoshi
     const amountToSend = amountToSendSatoshi / 1e8
 
     console.log(`📤 Sending ${amountToSend} LTC (${amountToSendSatoshi} satoshi), keeping ${networkFeeSatoshi} satoshi for fee`)
 
-    // Step 1: Create new transaction via BlockCypher
-    const newTxResponse = await fetch(
+    // Use BlockCypher's combined create+sign+send flow
+    // When private_keys is included in /txs/new, BlockCypher signs and broadcasts automatically
+    const txResponse = await fetch(
       `https://api.blockcypher.com/v1/ltc/main/txs/new?token=${blockcypherToken}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          inputs: [{ addresses: [SOURCE_ADDRESS] }],
-          outputs: [{ addresses: [DESTINATION_ADDRESS], value: amountToSendSatoshi }],
-          preference: 'low' // Low fee priority is fine
-        })
-      }
-    )
-
-    if (!newTxResponse.ok) {
-      const errorData = await newTxResponse.json()
-      console.error('BlockCypher new tx error:', errorData)
-      throw new Error(errorData?.error || errorData?.errors?.[0]?.error || 'Failed to create transaction')
-    }
-
-    const txSkeleton = await newTxResponse.json()
-    console.log('📝 Transaction skeleton created, tosign count:', txSkeleton.tosign?.length)
-
-    // Step 2: Sign the transaction
-    // BlockCypher expects signatures for each tosign
-    const signatures: string[] = []
-    const pubkeys: string[] = []
-
-    // For BlockCypher, we need to use their signing format
-    // The private key from BlockCypher is in WIF format
-    // We'll use their "send" endpoint which handles signing server-side with the private key
-    
-    // Alternative: Use the simpler "send" endpoint that takes private key directly
-    const sendResponse = await fetch(
-      `https://api.blockcypher.com/v1/ltc/main/txs/send?token=${blockcypherToken}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -172,25 +141,29 @@ serve(async (req) => {
           outputs: [{ 
             addresses: [DESTINATION_ADDRESS], 
             value: amountToSendSatoshi 
-          }],
-          preference: 'low'
+          }]
         })
       }
     )
 
-    if (!sendResponse.ok) {
-      const errorData = await sendResponse.json()
-      console.error('BlockCypher send error:', errorData)
-      throw new Error(errorData?.error || errorData?.errors?.[0]?.error || 'Failed to send transaction')
+    const txResult = await txResponse.json()
+    
+    if (!txResponse.ok || txResult.error) {
+      console.error('BlockCypher tx error:', txResult)
+      throw new Error(txResult?.error || txResult?.errors?.[0]?.error || 'Transaction failed')
     }
 
-    const txResult = await sendResponse.json()
+    // When private_keys is provided, the response contains the broadcasted tx
     const txHash = txResult.tx?.hash
-    console.log(`✅ Transaction sent: ${txHash}`)
+    console.log(`✅ Transaction result:`, JSON.stringify(txResult.tx ? { hash: txResult.tx.hash, confirmed: txResult.tx.confirmed } : txResult))
 
     if (!txHash) {
-      throw new Error('No transaction hash returned')
+      // If no hash, the transaction wasn't broadcast - log full response
+      console.error('No tx hash in response:', JSON.stringify(txResult))
+      throw new Error('Transaction was not broadcast - check logs for details')
     }
+
+    console.log(`✅ Transaction sent: ${txHash}`)
 
     // Update database
     await supabase
