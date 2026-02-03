@@ -44,7 +44,11 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const tatumApiKey = Deno.env.get('TATUM_API_KEY')!
+    const blockcypherToken = Deno.env.get('BLOCKCYPHER_TOKEN')!
+
+    if (!blockcypherToken) {
+      throw new Error('BLOCKCYPHER_TOKEN not configured')
+    }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
@@ -82,24 +86,26 @@ serve(async (req) => {
       })
     }
 
-    console.log(`📤 Transferring ${feeAddress.balance} LTC from ${SOURCE_ADDRESS} to ${DESTINATION_ADDRESS}`)
+    console.log(`📤 Transferring LTC from ${SOURCE_ADDRESS} to ${DESTINATION_ADDRESS}`)
 
-    // Check actual blockchain balance via Tatum
+    // Check actual blockchain balance via BlockCypher
     const balanceResponse = await fetch(
-      `https://api.tatum.io/v3/litecoin/address/balance/${SOURCE_ADDRESS}`,
-      { headers: { 'x-api-key': tatumApiKey } }
+      `https://api.blockcypher.com/v1/ltc/main/addrs/${SOURCE_ADDRESS}/balance?token=${blockcypherToken}`
     )
     
     if (!balanceResponse.ok) {
+      const errText = await balanceResponse.text()
+      console.error('BlockCypher balance error:', errText)
       throw new Error('Failed to check balance')
     }
 
     const balanceData = await balanceResponse.json()
-    const actualBalance = parseFloat(balanceData.incoming) - parseFloat(balanceData.outgoing)
+    const actualBalanceSatoshi = balanceData.balance || 0
+    const actualBalance = actualBalanceSatoshi / 1e8
     
-    console.log(`💰 Actual blockchain balance: ${actualBalance} LTC`)
+    console.log(`💰 Actual blockchain balance: ${actualBalance} LTC (${actualBalanceSatoshi} satoshi)`)
 
-    if (actualBalance <= 0.0001) {
+    if (actualBalanceSatoshi < 10000) { // Less than 0.0001 LTC
       return new Response(JSON.stringify({ 
         success: false, 
         error: `Insufficient balance: ${actualBalance} LTC` 
@@ -109,45 +115,82 @@ serve(async (req) => {
       })
     }
 
-    // Decrypt private key
+    // Decrypt private key (WIF format from BlockCypher)
     const privateKeyWIF = await decryptPrivateKey(feeAddress.private_key_encrypted, supabaseServiceKey)
-    console.log('✅ Private key decrypted')
+    console.log('✅ Private key decrypted, length:', privateKeyWIF.length)
 
-    // Calculate amount to send (leave some for fee)
-    const networkFee = 0.0001 // LTC network fee
-    const amountToSend = Math.floor((actualBalance - networkFee) * 1e8) / 1e8
+    // Calculate amount to send (in satoshi) - leave 10000 satoshi (0.0001 LTC) for fee
+    const networkFeeSatoshi = 10000
+    const amountToSendSatoshi = actualBalanceSatoshi - networkFeeSatoshi
+    const amountToSend = amountToSendSatoshi / 1e8
 
-    console.log(`📤 Sending ${amountToSend} LTC (keeping ${networkFee} for fee)`)
+    console.log(`📤 Sending ${amountToSend} LTC (${amountToSendSatoshi} satoshi), keeping ${networkFeeSatoshi} satoshi for fee`)
 
-    // Send via Tatum
-    const txResponse = await fetch('https://api.tatum.io/v3/litecoin/transaction', {
-      method: 'POST',
-      headers: {
-        'x-api-key': tatumApiKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        fromAddress: [{
-          address: SOURCE_ADDRESS,
-          privateKey: privateKeyWIF
-        }],
-        to: [{
-          address: DESTINATION_ADDRESS,
-          value: amountToSend
-        }],
-        fee: networkFee.toString(),
-        changeAddress: DESTINATION_ADDRESS // Send any dust to destination too
-      })
-    })
+    // Step 1: Create new transaction via BlockCypher
+    const newTxResponse = await fetch(
+      `https://api.blockcypher.com/v1/ltc/main/txs/new?token=${blockcypherToken}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inputs: [{ addresses: [SOURCE_ADDRESS] }],
+          outputs: [{ addresses: [DESTINATION_ADDRESS], value: amountToSendSatoshi }],
+          preference: 'low' // Low fee priority is fine
+        })
+      }
+    )
 
-    if (!txResponse.ok) {
-      const errorData = await txResponse.json()
-      console.error('Tatum error:', errorData)
-      throw new Error(errorData?.message || 'Transaction failed')
+    if (!newTxResponse.ok) {
+      const errorData = await newTxResponse.json()
+      console.error('BlockCypher new tx error:', errorData)
+      throw new Error(errorData?.error || errorData?.errors?.[0]?.error || 'Failed to create transaction')
     }
 
-    const txResult = await txResponse.json()
-    console.log(`✅ Transaction sent: ${txResult.txId}`)
+    const txSkeleton = await newTxResponse.json()
+    console.log('📝 Transaction skeleton created, tosign count:', txSkeleton.tosign?.length)
+
+    // Step 2: Sign the transaction
+    // BlockCypher expects signatures for each tosign
+    const signatures: string[] = []
+    const pubkeys: string[] = []
+
+    // For BlockCypher, we need to use their signing format
+    // The private key from BlockCypher is in WIF format
+    // We'll use their "send" endpoint which handles signing server-side with the private key
+    
+    // Alternative: Use the simpler "send" endpoint that takes private key directly
+    const sendResponse = await fetch(
+      `https://api.blockcypher.com/v1/ltc/main/txs/send?token=${blockcypherToken}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inputs: [{ 
+            addresses: [SOURCE_ADDRESS],
+            private_keys: [privateKeyWIF]
+          }],
+          outputs: [{ 
+            addresses: [DESTINATION_ADDRESS], 
+            value: amountToSendSatoshi 
+          }],
+          preference: 'low'
+        })
+      }
+    )
+
+    if (!sendResponse.ok) {
+      const errorData = await sendResponse.json()
+      console.error('BlockCypher send error:', errorData)
+      throw new Error(errorData?.error || errorData?.errors?.[0]?.error || 'Failed to send transaction')
+    }
+
+    const txResult = await sendResponse.json()
+    const txHash = txResult.tx?.hash
+    console.log(`✅ Transaction sent: ${txHash}`)
+
+    if (!txHash) {
+      throw new Error('No transaction hash returned')
+    }
 
     // Update database
     await supabase
@@ -168,25 +211,27 @@ serve(async (req) => {
         currency: 'LTC',
         transaction_type: 'legacy_transfer',
         status: 'completed',
-        tx_hash: txResult.txId,
+        tx_hash: txHash,
         destination_address: DESTINATION_ADDRESS
       })
 
     return new Response(JSON.stringify({ 
       success: true, 
-      txHash: txResult.txId,
+      txHash: txHash,
       amount: amountToSend,
       from: SOURCE_ADDRESS,
-      to: DESTINATION_ADDRESS
+      to: DESTINATION_ADDRESS,
+      explorerUrl: `https://live.blockcypher.com/ltc/tx/${txHash}/`
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
-  } catch (error: any) {
-    console.error('Error:', error)
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('Error:', errorMessage)
     return new Response(JSON.stringify({ 
       success: false, 
-      error: error.message 
+      error: errorMessage 
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
