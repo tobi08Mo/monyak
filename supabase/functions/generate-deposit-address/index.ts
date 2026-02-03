@@ -1,277 +1,212 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-// AES-GCM encryption for private keys
-async function encryptPrivateKey(privateKey: string, encryptionKey: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const keyData = encoder.encode(encryptionKey.padEnd(32, '0').slice(0, 32));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw', keyData, { name: 'AES-GCM' }, false, ['encrypt']
-  );
-  
-  const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv }, cryptoKey, encoder.encode(privateKey)
-  );
-  
-  const combined = new Uint8Array(iv.length + encrypted.byteLength);
-  combined.set(iv);
-  combined.set(new Uint8Array(encrypted), iv.length);
-  
-  return btoa(String.fromCharCode(...combined));
 }
 
-// Generate BTC address via Tatum
-async function generateBtcAddress(apiKey: string): Promise<{ address: string; privateKey: string } | null> {
-  try {
-    const response = await fetch('https://api.tatum.io/v3/bitcoin/wallet', {
-      method: 'GET',
-      headers: { 'x-api-key': apiKey }
-    });
-    
-    if (!response.ok) {
-      console.error('Tatum BTC wallet generation failed:', response.status);
-      return null;
-    }
-    
-    const wallet = await response.json();
-    
-    // Derive first address from wallet
-    const addressResponse = await fetch(
-      `https://api.tatum.io/v3/bitcoin/address/${wallet.xpub}/0`,
-      { headers: { 'x-api-key': apiKey } }
-    );
-    
-    if (!addressResponse.ok) {
-      console.error('Tatum BTC address derivation failed:', addressResponse.status);
-      return null;
-    }
-    
-    const addressData = await addressResponse.json();
-    
-    // Get private key for index 0
-    const privKeyResponse = await fetch(
-      `https://api.tatum.io/v3/bitcoin/wallet/priv`,
-      {
-        method: 'POST',
-        headers: { 
-          'x-api-key': apiKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          index: 0,
-          mnemonic: wallet.mnemonic
-        })
-      }
-    );
-    
-    if (!privKeyResponse.ok) {
-      console.error('Tatum BTC private key derivation failed:', privKeyResponse.status);
-      return null;
-    }
-    
-    const privKeyData = await privKeyResponse.json();
-    
-    return {
-      address: addressData.address,
-      privateKey: privKeyData.key
-    };
-  } catch (e) {
-    console.error('BTC address generation error:', e);
-    return null;
+// Map currency to Plisio psys_cid
+function getPlisioCurrency(currency: string): string {
+  const map: Record<string, string> = {
+    'BTC': 'BTC',
+    'LTC': 'LTC'
   }
+  return map[currency] || currency
 }
 
-// Generate LTC address via Tatum
-async function generateLtcAddress(apiKey: string): Promise<{ address: string; privateKey: string } | null> {
+// Generate deposit address via Plisio White-Label API
+async function generatePlisioAddress(
+  apiKey: string,
+  currency: string,
+  userId: string,
+  depositId: string,
+  callbackUrl: string
+): Promise<{ address: string } | null> {
   try {
-    const response = await fetch('https://api.tatum.io/v3/litecoin/wallet', {
-      method: 'GET',
-      headers: { 'x-api-key': apiKey }
-    });
+    const plisioCurrency = getPlisioCurrency(currency)
     
-    if (!response.ok) {
-      console.error('Tatum LTC wallet generation failed:', response.status);
-      return null;
-    }
-    
-    const wallet = await response.json();
-    
-    // Derive first address from wallet
-    const addressResponse = await fetch(
-      `https://api.tatum.io/v3/litecoin/address/${wallet.xpub}/0`,
-      { headers: { 'x-api-key': apiKey } }
-    );
-    
-    if (!addressResponse.ok) {
-      console.error('Tatum LTC address derivation failed:', addressResponse.status);
-      return null;
-    }
-    
-    const addressData = await addressResponse.json();
-    
-    // Get private key for index 0
-    const privKeyResponse = await fetch(
-      `https://api.tatum.io/v3/litecoin/wallet/priv`,
-      {
-        method: 'POST',
-        headers: { 
-          'x-api-key': apiKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          index: 0,
-          mnemonic: wallet.mnemonic
-        })
+    // Plisio White-Label deposit endpoint
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      psys_cid: plisioCurrency,
+      order_number: depositId, // Our internal deposit ID for callback tracking
+      order_name: `Deposit ${depositId}`,
+      callback_url: callbackUrl
+    })
+
+    const url = `https://plisio.net/api/v1/invoices/white_label?${params.toString()}`
+    console.log(`🔗 Calling Plisio: ${url.replace(apiKey, 'API_KEY_HIDDEN')}`)
+
+    const response = await fetch(url)
+    const data = await response.json()
+
+    console.log('📋 Plisio response:', JSON.stringify(data))
+
+    if (data.status === 'success' && data.data?.wallet_hash) {
+      return {
+        address: data.data.wallet_hash
       }
-    );
-    
-    if (!privKeyResponse.ok) {
-      console.error('Tatum LTC private key derivation failed:', privKeyResponse.status);
-      return null;
     }
-    
-    const privKeyData = await privKeyResponse.json();
-    
-    return {
-      address: addressData.address,
-      privateKey: privKeyData.key
-    };
+
+    if (data.status === 'error') {
+      console.error('❌ Plisio API error:', data.data?.message || data.message)
+      return null
+    }
+
+    console.error('❌ Unexpected Plisio response format')
+    return null
   } catch (e) {
-    console.error('LTC address generation error:', e);
-    return null;
+    console.error('❌ Plisio address generation error:', e)
+    return null
   }
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const tatumApiKey = Deno.env.get('TATUM_API_KEY')!;
-    const encryptionKey = supabaseServiceKey.slice(0, 32);
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const plisioApiKey = Deno.env.get('PLISIO_API_KEY')!
     
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Get user from JWT
-    const authHeader = req.headers.get('Authorization');
+    const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'No authorization header' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
     const { data: { user }, error: authError } = await supabase.auth.getUser(
       authHeader.replace('Bearer ', '')
-    );
+    )
 
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
-    const { currency, amount } = await req.json();
+    const { currency, amount } = await req.json()
 
     if (!currency || !['BTC', 'LTC'].includes(currency)) {
       return new Response(JSON.stringify({ error: 'Invalid currency. Use BTC or LTC.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
     if (!amount || amount <= 0) {
       return new Response(JSON.stringify({ error: 'Invalid amount' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
-    console.log(`🔑 Generating ${currency} address for user ${user.id}, amount: ${amount}`);
+    console.log(`🔑 Generating ${currency} address for user ${user.id}, amount: ${amount}`)
 
-    // Check for existing pending deposit
+    // Check for existing pending deposit for this user
     const { data: existingDeposit } = await supabase
       .from('deposit_addresses')
       .select('*')
       .eq('user_id', user.id)
+      .eq('currency', currency)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())
-      .maybeSingle();
+      .maybeSingle()
 
     if (existingDeposit) {
-      console.log('📋 User already has pending deposit');
+      console.log('📋 User already has pending deposit for this currency')
       return new Response(JSON.stringify({
         success: true,
-        deposit: existingDeposit,
+        deposit: {
+          id: existingDeposit.id,
+          address: existingDeposit.address,
+          currency: existingDeposit.currency,
+          requested_amount_crypto: existingDeposit.requested_amount_crypto,
+          status: existingDeposit.status,
+          expires_at: existingDeposit.expires_at
+        },
         message: 'Existing pending deposit found'
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
-    // Generate new address
-    let addressData: { address: string; privateKey: string } | null = null;
-    
-    if (currency === 'BTC') {
-      addressData = await generateBtcAddress(tatumApiKey);
-    } else {
-      addressData = await generateLtcAddress(tatumApiKey);
-    }
-
-    if (!addressData) {
-      return new Response(JSON.stringify({ error: 'Failed to generate address' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
-    console.log(`✅ Generated ${currency} address: ${addressData.address}`);
-
-    // Encrypt private key
-    const encryptedPrivateKey = await encryptPrivateKey(addressData.privateKey, encryptionKey);
-
-    // Create deposit record
-    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2 hours
+    // Create deposit record first to get the ID for callback
+    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000) // 2 hours
 
     const { data: deposit, error: insertError } = await supabase
       .from('deposit_addresses')
       .insert({
         user_id: user.id,
         currency,
-        address: addressData.address,
-        private_key_encrypted: encryptedPrivateKey,
+        address: 'pending', // Placeholder, will update after Plisio call
         requested_amount_crypto: amount,
         expires_at: expiresAt.toISOString(),
-        required_confirmations: currency === 'BTC' ? 1 : 1
+        required_confirmations: currency === 'BTC' ? 1 : 3
       })
       .select()
-      .single();
+      .single()
 
-    if (insertError) {
-      console.error('Error inserting deposit:', insertError);
+    if (insertError || !deposit) {
+      console.error('Error inserting deposit:', insertError)
       return new Response(JSON.stringify({ error: 'Failed to create deposit record' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+      })
     }
 
-    console.log(`✅ Created deposit request: ${deposit.id}`);
+    // Build callback URL for Plisio webhooks
+    const callbackUrl = `${supabaseUrl}/functions/v1/plisio-webhook`
+
+    // Generate address via Plisio
+    const addressData = await generatePlisioAddress(
+      plisioApiKey,
+      currency,
+      user.id,
+      deposit.id,
+      callbackUrl
+    )
+
+    if (!addressData) {
+      // Delete the pending deposit record
+      await supabase.from('deposit_addresses').delete().eq('id', deposit.id)
+      
+      return new Response(JSON.stringify({ error: 'Failed to generate address from Plisio' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    console.log(`✅ Generated ${currency} address: ${addressData.address}`)
+
+    // Update deposit with real address
+    const { error: updateError } = await supabase
+      .from('deposit_addresses')
+      .update({
+        address: addressData.address,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', deposit.id)
+
+    if (updateError) {
+      console.error('Error updating deposit address:', updateError)
+    }
+
+    console.log(`✅ Created deposit request: ${deposit.id}`)
 
     return new Response(JSON.stringify({
       success: true,
       deposit: {
         id: deposit.id,
-        address: deposit.address,
+        address: addressData.address,
         currency: deposit.currency,
         requested_amount_crypto: deposit.requested_amount_crypto,
         status: deposit.status,
@@ -279,13 +214,13 @@ Deno.serve(async (req) => {
       }
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
+    })
 
   } catch (error) {
-    console.error('❌ Error:', error);
+    console.error('❌ Error:', error)
     return new Response(JSON.stringify({ error: (error as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
+    })
   }
-});
+})
