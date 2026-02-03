@@ -32,6 +32,7 @@ export const AdminFeeWallet: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [transferringLegacy, setTransferringLegacy] = useState(false);
   const [withdrawForm, setWithdrawForm] = useState({
     currency: 'BTC',
     amount: '',
@@ -171,6 +172,40 @@ export const AdminFeeWallet: React.FC = () => {
       description: 'Adresse wurde in die Zwischenablage kopiert'
     });
   };
+
+  const handleLegacyTransfer = async () => {
+    setTransferringLegacy(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase.functions.invoke('transfer-legacy-ltc', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) throw error;
+      if (!data.success) throw new Error(data.error);
+
+      toast({
+        title: 'Transfer erfolgreich!',
+        description: `${data.amount} LTC gesendet. TX: ${data.txHash?.slice(0, 16)}...`
+      });
+
+      await fetchData();
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Transfer fehlgeschlagen';
+      console.error('Legacy transfer error:', errorMessage);
+      toast({
+        title: 'Fehler',
+        description: errorMessage,
+        variant: 'destructive'
+      });
+    } finally {
+      setTransferringLegacy(false);
+    }
+  };
   const btcAddress = feeAddresses.find(a => a.currency === 'BTC');
   const ltcAddress = feeAddresses.find(a => a.currency === 'LTC');
   if (loading) {
@@ -264,11 +299,36 @@ export const AdminFeeWallet: React.FC = () => {
                   </div>}
               </div>
               
-              {/* Force Regenerate Button */}
-              <div className="col-span-1 md:col-span-2 pt-4 border-t">
-                
-                
-              </div>
+              {/* Legacy LTC Transfer Button */}
+              {ltcAddress && ltcAddress.address === 'LNGFaJK4zCjCv3xR52ZePFfaLdLSanCMxm' && ltcAddress.balance > 0 && (
+                <div className="col-span-1 md:col-span-2 pt-4 border-t">
+                  <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <p className="text-sm text-amber-800 dark:text-amber-200 mb-3">
+                      <strong>Legacy LTC Wallet:</strong> Diese Adresse wurde mit dem alten System erstellt. 
+                      Klicke unten um alle {(Math.floor(ltcAddress.balance * 1e8) / 1e8).toFixed(8)} LTC 
+                      an deine externe Wallet (MFV6DFBRzo8R2bvxan8Azoj4yVP39Ex6bk) zu senden.
+                    </p>
+                    <Button 
+                      onClick={handleLegacyTransfer} 
+                      disabled={transferringLegacy}
+                      className="w-full"
+                      variant="outline"
+                    >
+                      {transferringLegacy ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          Wird übertragen...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="h-4 w-4 mr-2" />
+                          Legacy LTC an MFV6D...Ex6bk senden
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>}
         </CardContent>
       </Card>
