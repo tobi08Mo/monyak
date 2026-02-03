@@ -112,7 +112,14 @@ Deno.serve(async (req) => {
 
       console.log(`✅ Deposit ${order_number} completed: ${receivedAmount} ${cryptoCurrency}`)
 
-      // Update deposit record
+      // Apply 10% deposit fee
+      const FEE_PERCENT = 0.10
+      const feeAmount = receivedAmount * FEE_PERCENT
+      const netAmount = receivedAmount - feeAmount
+
+      console.log(`📊 Deposit breakdown: gross=${receivedAmount}, fee=${feeAmount} (10%), net=${netAmount}`)
+
+      // Update deposit record with actual received amount
       await supabase
         .from('deposit_addresses')
         .update({
@@ -128,9 +135,11 @@ Deno.serve(async (req) => {
       // Get current prices for EUR conversion
       const prices = await getCryptoPrices()
       const cryptoPrice = cryptoCurrency === 'BTC' ? prices.btc : prices.ltc
-      const amountEur = receivedAmount * cryptoPrice
+      const grossAmountEur = receivedAmount * cryptoPrice
+      const feeAmountEur = feeAmount * cryptoPrice
+      const netAmountEur = netAmount * cryptoPrice
 
-      // Credit user's wallet balance
+      // Credit user's wallet balance (NET amount after fee)
       const balanceField = cryptoCurrency === 'BTC' ? 'balance_btc' : 'balance_ltc'
       const depositedField = cryptoCurrency === 'BTC' ? 'balance_btc_deposited' : 'balance_ltc_deposited'
 
@@ -140,8 +149,8 @@ Deno.serve(async (req) => {
         .eq('user_id', deposit.user_id)
         .single()
 
-      const newBalance = (currentBalance?.[balanceField as keyof typeof currentBalance] as number || 0) + receivedAmount
-      const newDeposited = (currentBalance?.[depositedField as keyof typeof currentBalance] as number || 0) + receivedAmount
+      const newBalance = (currentBalance?.[balanceField as keyof typeof currentBalance] as number || 0) + netAmount
+      const newDeposited = (currentBalance?.[depositedField as keyof typeof currentBalance] as number || 0) + netAmount
 
       await supabase
         .from('wallet_balances')
@@ -152,18 +161,32 @@ Deno.serve(async (req) => {
         })
         .eq('user_id', deposit.user_id)
 
-      // Create transaction record
+      // Create transaction record for GROSS deposit
       await supabase
         .from('transactions')
         .insert({
           user_id: deposit.user_id,
           type: 'deposit',
-          amount_eur: amountEur,
+          amount_eur: grossAmountEur,
           amount_btc: cryptoCurrency === 'BTC' ? receivedAmount : 0,
           amount_ltc: cryptoCurrency === 'LTC' ? receivedAmount : null,
           status: 'completed',
           btc_tx_hash: txn_id || null,
-          description: `Deposit via Plisio: ${receivedAmount} ${cryptoCurrency}`
+          description: `Einzahlung via Plisio: ${receivedAmount} ${cryptoCurrency}`
+        })
+
+      // Create transaction record for FEE deduction (negative entry)
+      await supabase
+        .from('transactions')
+        .insert({
+          user_id: deposit.user_id,
+          type: 'fee',
+          amount_eur: -feeAmountEur,
+          amount_btc: cryptoCurrency === 'BTC' ? -feeAmount : 0,
+          amount_ltc: cryptoCurrency === 'LTC' ? -feeAmount : null,
+          status: 'completed',
+          btc_tx_hash: txn_id || null,
+          description: `Einzahlungsgebühr (10%): -${feeAmount.toFixed(8)} ${cryptoCurrency}`
         })
 
       // Create processed_deposits record
@@ -172,12 +195,31 @@ Deno.serve(async (req) => {
         .insert({
           user_id: deposit.user_id,
           tx_hash: txn_id || `plisio_${order_number}`,
-          amount_crypto: receivedAmount,
-          amount_eur: amountEur,
+          amount_crypto: netAmount, // Store NET amount
+          amount_eur: netAmountEur,
           currency: cryptoCurrency
         })
 
-      console.log(`💰 Credited ${receivedAmount} ${cryptoCurrency} (€${amountEur.toFixed(2)}) to user ${deposit.user_id}`)
+      // Update admin fee balance (the 10% fee goes to platform)
+      const { data: adminFeeAddress } = await supabase
+        .from('admin_fee_addresses')
+        .select('balance')
+        .eq('currency', cryptoCurrency)
+        .single()
+
+      if (adminFeeAddress) {
+        await supabase
+          .from('admin_fee_addresses')
+          .update({
+            balance: (adminFeeAddress.balance || 0) + feeAmount,
+            updated_at: new Date().toISOString()
+          })
+          .eq('currency', cryptoCurrency)
+
+        console.log(`💸 Added ${feeAmount} ${cryptoCurrency} fee to admin pool`)
+      }
+
+      console.log(`💰 Credited ${netAmount} ${cryptoCurrency} (€${netAmountEur.toFixed(2)}) to user ${deposit.user_id} (after 10% fee)`)
     }
     else if (status === 'expired' || status === 'error' || status === 'cancelled') {
       // Mark deposit as failed/expired
