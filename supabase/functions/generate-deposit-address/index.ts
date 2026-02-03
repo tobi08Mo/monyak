@@ -15,45 +15,55 @@ function getPlisioCurrency(currency: string): string {
 }
 
 // Generate deposit address via Plisio White-Label API
+// Correct endpoint: https://plisio.net/api/v1/shops/deposit/new
 async function generatePlisioAddress(
   apiKey: string,
   currency: string,
   userId: string,
-  depositId: string,
-  callbackUrl: string
+  depositId: string
 ): Promise<{ address: string } | null> {
   try {
     const plisioCurrency = getPlisioCurrency(currency)
     
-    // Plisio White-Label deposit endpoint
+    // Plisio White-Label deposit endpoint (correct endpoint!)
+    // uid = our internal deposit ID (used for callback tracking)
     const params = new URLSearchParams({
       api_key: apiKey,
       psys_cid: plisioCurrency,
-      order_number: depositId, // Our internal deposit ID for callback tracking
-      order_name: `Deposit ${depositId}`,
-      callback_url: callbackUrl
+      uid: depositId // Plisio requires uid parameter for tracking
     })
 
-    const url = `https://plisio.net/api/v1/invoices/white_label?${params.toString()}`
+    const url = `https://plisio.net/api/v1/shops/deposit/new?${params.toString()}`
     console.log(`🔗 Calling Plisio: ${url.replace(apiKey, 'API_KEY_HIDDEN')}`)
 
     const response = await fetch(url)
-    const data = await response.json()
+    const responseText = await response.text()
+    
+    console.log('📋 Plisio raw response:', responseText)
+    
+    // Check if response is HTML (error page)
+    if (responseText.startsWith('<!DOCTYPE') || responseText.startsWith('<html')) {
+      console.error('❌ Plisio returned HTML instead of JSON - check API key and White-Label status')
+      return null
+    }
+    
+    const data = JSON.parse(responseText)
 
-    console.log('📋 Plisio response:', JSON.stringify(data))
+    console.log('📋 Plisio parsed response:', JSON.stringify(data))
 
-    if (data.status === 'success' && data.data?.wallet_hash) {
+    // Response format: { status: "success", data: { uid: "...", hash: "ADDRESS", psys_cid: "BTC" } }
+    if (data.status === 'success' && data.data?.hash) {
       return {
-        address: data.data.wallet_hash
+        address: data.data.hash
       }
     }
 
     if (data.status === 'error') {
-      console.error('❌ Plisio API error:', data.data?.message || data.message)
+      console.error('❌ Plisio API error:', data.data?.message || data.message || JSON.stringify(data))
       return null
     }
 
-    console.error('❌ Unexpected Plisio response format')
+    console.error('❌ Unexpected Plisio response format:', JSON.stringify(data))
     return null
   } catch (e) {
     console.error('❌ Plisio address generation error:', e)
@@ -163,16 +173,13 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Build callback URL for Plisio webhooks
-    const callbackUrl = `${supabaseUrl}/functions/v1/plisio-webhook`
-
     // Generate address via Plisio
+    // Note: Plisio callbacks go to the Status URL configured in Shop settings
     const addressData = await generatePlisioAddress(
       plisioApiKey,
       currency,
       user.id,
-      deposit.id,
-      callbackUrl
+      deposit.id
     )
 
     if (!addressData) {
