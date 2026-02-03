@@ -193,16 +193,24 @@ serve(async (req) => {
       })
     }
 
-    // Check balance
-    if (feeAddress.balance < amount) {
+    // Check balance with tolerance for floating point precision
+    // Allow up to 0.0000001 tolerance for precision errors
+    const tolerance = 0.0000001
+    const effectiveBalance = Math.floor(feeAddress.balance * 1e8) / 1e8
+    const effectiveAmount = Math.floor(amount * 1e8) / 1e8
+    
+    if (effectiveBalance + tolerance < effectiveAmount) {
       return new Response(JSON.stringify({ 
         success: false, 
-        error: `Insufficient balance. Available: ${feeAddress.balance} ${currency}` 
+        error: `Insufficient balance. Available: ${effectiveBalance} ${currency}` 
       }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     }
+    
+    // If requesting full balance, use the actual available balance
+    const actualAmount = effectiveAmount > effectiveBalance ? effectiveBalance : effectiveAmount
 
     // Decrypt private key
     if (!feeAddress.private_key_encrypted) {
@@ -224,14 +232,14 @@ serve(async (req) => {
       })
     }
 
-    // Send transaction via Tatum
+    // Send transaction via Tatum using actualAmount (adjusted for precision)
     let txHash: string
     try {
       const result = await sendTatumTransaction(
         currency,
         feeAddress.address,
         destinationAddress,
-        amount,
+        actualAmount,
         privateKeyWIF,
         tatumApiKey
       )
@@ -248,7 +256,7 @@ serve(async (req) => {
     }
 
     // Update admin fee address balance
-    const newBalance = feeAddress.balance - amount
+    const newBalance = Math.max(0, effectiveBalance - actualAmount)
     await supabase
       .from('admin_fee_addresses')
       .update({ 

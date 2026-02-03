@@ -298,15 +298,36 @@ export const AdminFeeWallet: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <Label>Betrag</Label>
-                <Input type="number" step="0.00000001" placeholder="0.00000000" value={withdrawForm.amount} onChange={e => setWithdrawForm({
-              ...withdrawForm,
-              amount: e.target.value
-            })} />
+                <div className="flex gap-2">
+                  <Input type="number" step="0.00000001" placeholder="0.00000000" value={withdrawForm.amount} onChange={e => setWithdrawForm({
+                ...withdrawForm,
+                amount: e.target.value
+              })} />
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      const maxBalance = withdrawForm.currency === 'BTC' 
+                        ? btcAddress?.balance || 0 
+                        : ltcAddress?.balance || 0;
+                      // Round down to 8 decimals to avoid precision issues
+                      const rounded = Math.floor(maxBalance * 1e8) / 1e8;
+                      setWithdrawForm({
+                        ...withdrawForm,
+                        amount: rounded.toFixed(8)
+                      });
+                    }}
+                  >
+                    Max
+                  </Button>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Max. verfügbar</Label>
                 <p className="text-sm text-muted-foreground pt-2">
-                  {withdrawForm.currency === 'BTC' ? `${Number(btcAddress?.balance || 0).toFixed(8)} BTC` : `${Number(ltcAddress?.balance || 0).toFixed(8)} LTC`}
+                  {withdrawForm.currency === 'BTC' 
+                    ? `${(Math.floor((btcAddress?.balance || 0) * 1e8) / 1e8).toFixed(8)} BTC` 
+                    : `${(Math.floor((ltcAddress?.balance || 0) * 1e8) / 1e8).toFixed(8)} LTC`}
                 </p>
               </div>
             </div>
