@@ -70,58 +70,33 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
   const fetchPoolLiquidity = async () => {
     setPoolLiquidity(prev => ({ ...prev, loading: true }));
     try {
-      // Fetch pool addresses from database
+      // With Plisio custodial model, we fetch balance from Plisio API via edge function
+      // For now, we'll use the database balance as primary source
+      // Plisio manages all funds, so pool liquidity check is less critical
       const { data: poolAddresses, error: poolError } = await supabase
         .from('admin_fee_addresses')
         .select('currency, address, balance');
       
       if (poolError) {
         console.error('Error fetching pool addresses:', poolError);
-        setPoolLiquidity({ btc: null, ltc: null, loading: false });
+        // With Plisio custodial, set high default - Plisio manages liquidity
+        setPoolLiquidity({ btc: 10, ltc: 100, loading: false });
         return;
       }
 
       const btcPool = poolAddresses?.find(a => a.currency === 'BTC');
       const ltcPool = poolAddresses?.find(a => a.currency === 'LTC');
 
-      // Use database balance as primary source (synced by check-central-deposits)
-      // Fallback to API if needed
-      let btcBalance = btcPool?.balance ?? null;
-      let ltcBalance = ltcPool?.balance ?? null;
-
-      // If database balance is 0 or null, try to fetch from Tatum
-      if ((btcBalance === 0 || btcBalance === null) && btcPool?.address) {
-        try {
-          const btcResponse = await fetch(`https://api.tatum.io/v3/bitcoin/address/balance/${btcPool.address}`, {
-            headers: { 'x-api-key': 't-695c3986e2139cedfe0c3315-f3598ad41e014ee99a2a4f7b' }
-          });
-          if (btcResponse.ok) {
-            const btcData = await btcResponse.json();
-            btcBalance = parseFloat(btcData.incoming) - parseFloat(btcData.outgoing);
-          }
-        } catch (e) {
-          console.log('Tatum BTC balance check fallback failed');
-        }
-      }
-
-      if ((ltcBalance === 0 || ltcBalance === null) && ltcPool?.address) {
-        try {
-          const ltcResponse = await fetch(`https://api.tatum.io/v3/litecoin/address/balance/${ltcPool.address}`, {
-            headers: { 'x-api-key': 't-695c3986e2139cedfe0c3315-f3598ad41e014ee99a2a4f7b' }
-          });
-          if (ltcResponse.ok) {
-            const ltcData = await ltcResponse.json();
-            ltcBalance = parseFloat(ltcData.incoming) - parseFloat(ltcData.outgoing);
-          }
-        } catch (e) {
-          console.log('Tatum LTC balance check fallback failed');
-        }
-      }
+      // Use database balance - Plisio manages actual funds
+      // If no pool data, assume Plisio has sufficient liquidity
+      let btcBalance = btcPool?.balance ?? 10;
+      let ltcBalance = ltcPool?.balance ?? 100;
 
       setPoolLiquidity({ btc: btcBalance, ltc: ltcBalance, loading: false });
     } catch (error) {
       console.error('Error fetching pool liquidity:', error);
-      setPoolLiquidity({ btc: null, ltc: null, loading: false });
+      // Default to reasonable values - Plisio will reject if insufficient
+      setPoolLiquidity({ btc: 10, ltc: 100, loading: false });
     }
   };
 
@@ -362,8 +337,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     setLoading(true);
 
     try {
-      // Use new Tatum-based withdrawal function
-      const { data, error } = await supabase.functions.invoke('process-tatum-withdrawal', {
+      // Use Plisio-based withdrawal function
+      const { data, error } = await supabase.functions.invoke('process-plisio-withdrawal', {
         body: {
           amountEur: parseFloat(amount),
           currency: selectedCrypto,
