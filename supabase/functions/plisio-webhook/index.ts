@@ -35,14 +35,36 @@ Deno.serve(async (req) => {
   try {
     // Parse callback data from Plisio
     const body = await req.text()
-    console.log('📥 Plisio webhook received:', body)
+    console.log('📥 Plisio webhook received:', body.substring(0, 500))
 
-    // Parse as URL-encoded or JSON depending on content type
-    let data: Record<string, string>
+    // Parse depending on content type - Plisio can send multipart/form-data, JSON, or URL-encoded
+    let data: Record<string, string> = {}
     const contentType = req.headers.get('content-type') || ''
     
     if (contentType.includes('application/json')) {
       data = JSON.parse(body)
+    } else if (contentType.includes('multipart/form-data')) {
+      // Parse multipart form data manually
+      // Extract boundary from content-type
+      const boundaryMatch = contentType.match(/boundary=(.+)/)
+      if (boundaryMatch) {
+        const boundary = boundaryMatch[1]
+        const parts = body.split(`--${boundary}`)
+        
+        for (const part of parts) {
+          // Look for Content-Disposition header and extract name and value
+          const nameMatch = part.match(/name="([^"]+)"/)
+          if (nameMatch) {
+            const fieldName = nameMatch[1]
+            // Value is after the double newline
+            const valueMatch = part.split('\r\n\r\n')[1]
+            if (valueMatch) {
+              const value = valueMatch.replace(/\r\n--$/, '').trim()
+              data[fieldName] = value
+            }
+          }
+        }
+      }
     } else {
       // URL-encoded form data
       data = Object.fromEntries(new URLSearchParams(body))
@@ -51,19 +73,19 @@ Deno.serve(async (req) => {
     console.log('📋 Parsed webhook data:', JSON.stringify(data))
 
     // Extract fields from Plisio callback
-    // Plisio sends: status, amount, currency, txn_id, confirmations, order_number (our deposit_id)
-    const {
-      status,
-      amount,
-      currency,
-      txn_id,
-      confirmations,
-      order_number, // This is our internal deposit_addresses.id
-      source_currency, // The actual crypto currency code (BTC, LTC)
-    } = data
+    // Plisio sends different field names - map them correctly
+    const status = data.status || data.ipn_type // ipn_type can be 'pay_in' for incoming
+    const amount = data.amount || data.invoice_total_sum
+    const currency = data.psys_cid || data.currency // psys_cid is the crypto currency
+    const txn_id = data.txn_id || data.tx_hash
+    const confirmations = data.confirmations || '0'
+    // Plisio uses 'deposit_uid' or 'order' for our deposit ID
+    const order_number = data.deposit_uid || data.order_number || data.order
+    const source_currency = data.source_currency || currency
 
     // Plisio statuses: pending, completed, mismatch, expired, error
-    console.log(`🔄 Processing callback for deposit ${order_number}: status=${status}, amount=${amount}, currency=${source_currency || currency}`)
+    // ipn_type: pay_in = incoming payment
+    console.log(`🔄 Processing callback for deposit ${order_number}: status=${status}, amount=${amount}, currency=${source_currency}`)
 
     if (!order_number) {
       console.error('❌ No order_number (deposit ID) in callback')
@@ -91,7 +113,14 @@ Deno.serve(async (req) => {
     // Update confirmations
     const confirmationCount = parseInt(confirmations || '0', 10)
     
-    if (status === 'pending' || status === 'new') {
+    // Plisio sends ipn_type='pay_in' for incoming payments, 'completed' when confirmed
+    // Check if this is a confirmed payment (ipn_type=pay_in with confirmations, or status=completed)
+    const isConfirmed = status === 'completed' || 
+                        (status === 'pay_in' && confirmationCount >= (deposit.required_confirmations || 1))
+    const isPending = status === 'pending' || status === 'new' || 
+                      (status === 'pay_in' && confirmationCount < (deposit.required_confirmations || 1))
+
+    if (isPending && !isConfirmed) {
       // Payment detected but not yet confirmed
       await supabase
         .from('deposit_addresses')
@@ -105,7 +134,7 @@ Deno.serve(async (req) => {
 
       console.log(`📤 Updated deposit ${order_number}: ${confirmationCount} confirmations`)
     } 
-    else if (status === 'completed') {
+    else if (isConfirmed) {
       // Payment fully confirmed - credit user balance
       const receivedAmount = parseFloat(amount) || 0
       const cryptoCurrency = (source_currency || currency || deposit.currency).toUpperCase()
