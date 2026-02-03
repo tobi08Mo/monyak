@@ -306,7 +306,7 @@ export const AdminFeeWallet: React.FC = () => {
                     <p className="text-sm text-amber-800 dark:text-amber-200 mb-3">
                       <strong>Legacy LTC Wallet:</strong> Diese Adresse wurde mit dem alten System erstellt. 
                       Klicke unten um alle {(Math.floor(ltcAddress.balance * 1e8) / 1e8).toFixed(8)} LTC 
-                      an deine externe Wallet (MFV6DFBRzo8R2bvxan8Azoj4yVP39Ex6bk) zu senden.
+                      an deine externe Wallet (MMWfGXHZWAL7jPmzsmBGekHfyMKDJxJZg9) zu senden.
                     </p>
                     <Button 
                       onClick={handleLegacyTransfer} 
@@ -322,7 +322,7 @@ export const AdminFeeWallet: React.FC = () => {
                       ) : (
                         <>
                           <Download className="h-4 w-4 mr-2" />
-                          Legacy LTC an MFV6D...Ex6bk senden
+                          Legacy LTC an MMWG...Jg9 senden
                         </>
                       )}
                     </Button>

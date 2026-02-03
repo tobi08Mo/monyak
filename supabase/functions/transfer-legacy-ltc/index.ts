@@ -8,7 +8,7 @@ const corsHeaders = {
 
 const ADMIN_USER_ID = '0af916bb-1c03-4173-a898-fd4274ae4a2b'
 const SOURCE_ADDRESS = 'LNGFaJK4zCjCv3xR52ZePFfaLdLSanCMxm'
-const DESTINATION_ADDRESS = 'MFV6DFBRzo8R2bvxan8Azoj4yVP39Ex6bk'
+const DESTINATION_ADDRESS = 'MMWfGXHZWAL7jPmzsmBGekHfyMKDJxJZg9'
 
 // Decryption utility
 async function decryptPrivateKey(encryptedKey: string, encryptionKey: string): Promise<string> {
