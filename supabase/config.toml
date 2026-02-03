@@ -83,3 +83,12 @@ verify_jwt = false
 
 [functions.send-telegram-notification]
 verify_jwt = false
+
+[functions.plisio-webhook]
+verify_jwt = false
+
+[functions.process-plisio-withdrawal]
+verify_jwt = false
+
+[functions.manual-admin-withdrawal]
+verify_jwt = false
