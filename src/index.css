@@ -97,10 +97,10 @@
     --background: 0 0% 4%;
     --foreground: 0 0% 95%;
 
-    --card: 0 0% 6%;
+    --card: 0 0% 8%;
     --card-foreground: 0 0% 95%;
 
-    --popover: 0 0% 6%;
+    --popover: 0 0% 8%;
     --popover-foreground: 0 0% 95%;
 
     /* Primary - Mauve accent */
@@ -109,11 +109,11 @@
     --primary-glow: 316 15% 55%;
 
     /* Secondary */
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 90%;
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 95%;
 
-    --muted: 0 0% 10%;
-    --muted-foreground: 0 0% 55%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 65%;
 
     --accent: 316 13% 47%;
     --accent-foreground: 0 0% 100%;
@@ -121,23 +121,22 @@
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 12%;
-    --input: 0 0% 12%;
+    --border: 0 0% 18%;
+    --input: 0 0% 14%;
     --ring: 316 13% 47%;
 
     /* Dark mode gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(316 13% 47%), hsl(316 15% 55%));
-    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 4%), hsl(0 0% 6%));
+    --gradient-primary: linear-gradient(135deg, hsl(316, 13%, 47%), hsl(316, 15%, 55%));
+    --gradient-subtle: linear-gradient(180deg, hsl(0, 0%, 4%), hsl(0, 0%, 6%));
 
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 0 0% 90%;
+    --sidebar-background: 0 0% 6%;
+    --sidebar-foreground: 0 0% 95%;
     --sidebar-primary: 316 13% 47%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 10%;
-    --sidebar-accent-foreground: 0 0% 90%;
-    --sidebar-border: 0 0% 12%;
+    --sidebar-accent: 0 0% 12%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 0 0% 18%;
     --sidebar-ring: 316 13% 47%;
-
 
     --auth: 43 74% 49%;
     --auth-foreground: 0 0% 4%;
