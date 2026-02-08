@@ -1,21 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import SignInForm from '@/components/auth/SignInForm';
+import SignUpForm from '@/components/auth/SignUpForm';
 import { OracleLogo } from '@/components/OracleLogo';
 import { BlinkingOracleEye } from '@/components/BlinkingOracleEye';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { MessageCircle, Users, Shield } from 'lucide-react';
 import SplashScreen from '@/components/SplashScreen';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 const Auth = () => {
   const {
     user,
     signIn,
+    signUp,
     loading
   } = useAuth();
+  const [activeTab, setActiveTab] = useState('login');
   const { t } = useLanguage();
   const {
     toast
@@ -58,6 +63,25 @@ const Auth = () => {
       toast({
         title: "Erfolgreich angemeldet",
         description: "Willkommen zurück!"
+      });
+      navigate(from, { replace: true });
+    }
+    setIsLoading(false);
+  };
+
+  const handleSignUp = async (username: string, password: string) => {
+    setIsLoading(true);
+    const result = await signUp(username, password);
+    if (result.error) {
+      toast({
+        title: "Registrierung fehlgeschlagen",
+        description: result.error.message,
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Erfolgreich registriert",
+        description: "Dein Account wurde erstellt. Du wirst weitergeleitet..."
       });
       navigate(from, { replace: true });
     }
@@ -181,9 +205,29 @@ const Auth = () => {
             </div>
           </div>
 
-          {/* Sign in form */}
+          {/* Auth Tabs */}
           <div className="animate-fade-in delay-200">
-            <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="login">
+                  {t('language.german') === 'Deutsch' ? 'Anmelden' : 'Login'}
+                </TabsTrigger>
+                <TabsTrigger value="register">
+                  {t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="login">
+                <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
+              </TabsContent>
+              <TabsContent value="register">
+                <SignUpForm 
+                  onSubmit={handleSignUp} 
+                  isLoading={isLoading}
+                  title={t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
+                  description={t('language.german') === 'Deutsch' ? 'Erstelle deinen Account' : 'Create your account'}
+                />
+              </TabsContent>
+            </Tabs>
           </div>
 
           {/* Footer */}
