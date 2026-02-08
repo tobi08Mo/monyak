@@ -1,19 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Oracle Market</title>
+  <style>
+    /* Prevent white flash */
+    html, body {
+      background-color: hsl(0, 0%, 4%) !important;
+      color: hsl(0, 0%, 95%) !important;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
 </head>
 <body>
   <script>
-    // Simple redirect for GitHub Pages SPA
-    var pathname = window.location.pathname;
-    if (pathname !== '/') {
-      window.location.replace(
-        window.location.origin + '?' + pathname.slice(1) + window.location.search + window.location.hash
-      );
-    }
+    // GitHub Pages SPA redirect
+    // Converts "/some/path" to "/?p=/some/path" so main.tsx can restore it
+    (function() {
+      var pathname = window.location.pathname;
+      var search = window.location.search || '';
+      var hash = window.location.hash || '';
+      
+      // Only redirect if we're on a sub-path (not root)
+      if (pathname && pathname !== '/' && pathname !== '/index.html') {
+        // Encode the full path to preserve special characters
+        var redirectPath = '/?p=' + encodeURIComponent(pathname + search + hash);
+        window.location.replace(window.location.origin + redirectPath);
+      }
+    })();
   </script>
+  <noscript>
+    <meta http-equiv="refresh" content="0; url=/">
+  </noscript>
 </body>
 </html>
