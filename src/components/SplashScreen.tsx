@@ -38,10 +38,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div className={cn(
-      "fixed inset-0 z-50 flex flex-col items-center justify-center bg-background overflow-hidden",
+      "fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden",
       "transition-opacity duration-500",
       phase === 'exit' && "opacity-0"
-    )}>
+    )} style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
       {/* Animated background elements */}
       <div className="absolute inset-0 overflow-hidden">
         {/* Radial gradient glow */}
