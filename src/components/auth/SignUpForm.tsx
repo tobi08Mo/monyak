@@ -133,9 +133,8 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSubmit, isLoading, title, des
           
           <Button 
             type="submit" 
-            className="w-full" 
+            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-accent hover:shadow-accent-lg transition-all duration-300" 
             disabled={isLoading}
-            variant="auth"
           >
             {isLoading ? "Registering..." : "Register"}
           </Button>
