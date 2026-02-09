@@ -34,7 +34,7 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
 
   return (
     <div 
-      className="flex gap-4 p-4 bg-card border border-border rounded-lg hover:border-border/80 transition-all cursor-pointer group"
+      className="flex gap-4 p-4 bg-card border border-border/50 rounded-lg hover:border-primary/20 hover:bg-card/80 hover:shadow-md hover:shadow-primary/5 transition-all duration-300 cursor-pointer group"
       onClick={() => onProductClick(product)}
     >
       {/* Image */}
@@ -78,8 +78,15 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
           {product.title}
         </h3>
 
+        {/* Category Tag */}
+        <div className="mb-1.5">
+          <Badge variant="secondary" className="text-[10px] h-4 px-1.5 bg-secondary/50 text-muted-foreground font-normal">
+            {product.category}
+          </Badge>
+        </div>
+
         {/* Subtitle / Description */}
-        <p className="text-muted-foreground text-xs mb-2 line-clamp-2">
+        <p className="text-muted-foreground/80 text-[11px] mb-2 line-clamp-2">
           {product.description || product.category}
         </p>
 
@@ -110,15 +117,12 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
         </div>
 
         {/* Real Stats Only */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground/70">
           <div>
-            <span className="text-foreground">Stock:</span> {product.stock} units
+            <span className="text-muted-foreground">Stock:</span> {product.stock} units
           </div>
           <div>
-            <span className="text-foreground">Category:</span> {product.category}
-          </div>
-          <div>
-            <span className="text-foreground">Age:</span> {ageDisplay}
+            <span className="text-muted-foreground">Age:</span> {ageDisplay}
           </div>
         </div>
       </div>

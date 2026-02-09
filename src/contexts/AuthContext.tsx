@@ -9,6 +9,7 @@ interface Profile {
   user_id: string;
   username: string;
   role: UserRole;
+  profile_picture_url?: string | null;
   created_at: string;
   updated_at: string;
 }
