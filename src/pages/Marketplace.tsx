@@ -615,9 +615,9 @@ const Marketplace = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-background" style={{ backgroundImage: 'radial-gradient(ellipse at top, hsl(316 13% 47% / 0.03), transparent 50%)' }}>
       {/* Header */}
-      <header className="border-b border-border bg-card sticky top-0 z-50">
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <OracleLogo size="sm" className="cursor-pointer" />
@@ -629,7 +629,7 @@ const Marketplace = () => {
                 variant="outline" 
                 size="sm"
                 onClick={() => setCartOpen(true)}
-                className="relative shrink-0 h-9"
+                className="relative shrink-0 h-9 border-border/50"
               >
                 <ShoppingBag className="h-4 w-4 mr-1" />
                 <span>{getCartItemCount()}</span>
@@ -637,8 +637,19 @@ const Marketplace = () => {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-9 px-3">
-                    <Menu className="h-5 w-5" />
+                  <Button variant="ghost" size="sm" className="h-9 px-2 gap-2">
+                    {profile?.profile_picture_url ? (
+                      <img 
+                        src={profile.profile_picture_url} 
+                        alt="" 
+                        className="h-6 w-6 rounded-full object-cover ring-1 ring-border/50"
+                      />
+                    ) : (
+                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
+                        {profile?.username?.charAt(0).toUpperCase() || '?'}
+                      </div>
+                    )}
+                    <Menu className="h-4 w-4 text-muted-foreground" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -726,7 +737,7 @@ const Marketplace = () => {
         {/* Product Type Tabs */}
         <div className="mb-6">
           <Tabs value={productTypeTab} onValueChange={(v) => setProductTypeTab(v as 'physical' | 'digital' | 'forum')} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border">
+            <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border/50">
               <TabsTrigger value="physical" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <Package className="h-3.5 w-3.5" />
                 <span>Products</span>
@@ -843,8 +854,14 @@ const Marketplace = () => {
               )}
 
               {!isLoading && filteredProducts.length === 0 && (
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground">No products found.</p>
+                <div className="text-center py-16 space-y-4">
+                  <div className="mx-auto w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center">
+                    <Package className="h-8 w-8 text-muted-foreground/40" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-foreground font-medium">Keine Produkte gefunden</p>
+                    <p className="text-sm text-muted-foreground/70">Versuche einen anderen Suchbegriff oder wähle eine andere Kategorie.</p>
+                  </div>
                 </div>
               )}
             </main>

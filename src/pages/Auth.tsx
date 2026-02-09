@@ -93,7 +93,7 @@ const Auth = () => {
         <div className="animate-spin rounded-full h-16 w-16 border-2 border-primary border-t-transparent"></div>
       </div>;
   }
-  return <div className="min-h-screen flex relative" style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
+  return <div className="min-h-screen flex relative" style={{ backgroundColor: 'hsl(0, 0%, 4%)', backgroundImage: 'radial-gradient(ellipse at 70% 50%, hsl(316 13% 47% / 0.06), transparent 60%)' }}>
       {/* Language Toggle - Fixed Position */}
       <div className="absolute top-4 right-4 z-50">
         <LanguageToggle variant="icon" />
@@ -216,17 +216,19 @@ const Auth = () => {
                   {t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="login">
-                <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
-              </TabsContent>
-              <TabsContent value="register">
-                <SignUpForm 
-                  onSubmit={handleSignUp} 
-                  isLoading={isLoading}
-                  title={t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
-                  description={t('language.german') === 'Deutsch' ? 'Erstelle deinen Account' : 'Create your account'}
-                />
-              </TabsContent>
+              <div className="transition-all duration-300 ease-in-out">
+                <TabsContent value="login" className="animate-fade-in data-[state=inactive]:animate-fade-out">
+                  <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
+                </TabsContent>
+                <TabsContent value="register" className="animate-fade-in data-[state=inactive]:animate-fade-out">
+                  <SignUpForm 
+                    onSubmit={handleSignUp} 
+                    isLoading={isLoading}
+                    title={t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
+                    description={t('language.german') === 'Deutsch' ? 'Erstelle deinen Account' : 'Create your account'}
+                  />
+                </TabsContent>
+              </div>
             </Tabs>
           </div>
 
