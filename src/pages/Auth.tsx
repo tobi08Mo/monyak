@@ -160,6 +160,16 @@ const Auth = () => {
       {/* Right side - Login Form */}
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md space-y-8">
+          {/* FCK CNW Banner */}
+          <div className="w-full overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 p-3 sm:p-4 mb-4 animate-fade-in">
+            <div className="flex items-center justify-center">
+              <span className="text-3xl sm:text-5xl md:text-6xl font-display font-black tracking-[0.15em] sm:tracking-[0.25em] text-primary animate-pulse-accent select-none"
+                style={{ textShadow: '0 0 20px hsl(316 13% 47% / 0.5), 0 0 40px hsl(316 13% 47% / 0.2)' }}>
+                FCK CNW
+              </span>
+            </div>
+          </div>
+
           {/* Blinking Oracle Eye */}
           <div className="flex justify-center animate-fade-in mb-4">
             <BlinkingOracleEye size={100} />
