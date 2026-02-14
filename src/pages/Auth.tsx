@@ -215,31 +215,9 @@ const Auth = () => {
             </div>
           </div>
 
-          {/* Auth Tabs */}
+          {/* Login Form */}
           <div className="animate-fade-in delay-200">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="login">
-                  {t('language.german') === 'Deutsch' ? 'Anmelden' : 'Login'}
-                </TabsTrigger>
-                <TabsTrigger value="register">
-                  {t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
-                </TabsTrigger>
-              </TabsList>
-              <div className="transition-all duration-300 ease-in-out">
-                <TabsContent value="login" className="animate-fade-in data-[state=inactive]:animate-fade-out">
-                  <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
-                </TabsContent>
-                <TabsContent value="register" className="animate-fade-in data-[state=inactive]:animate-fade-out">
-                  <SignUpForm 
-                    onSubmit={handleSignUp} 
-                    isLoading={isLoading}
-                    title={t('language.german') === 'Deutsch' ? 'Registrieren' : 'Register'}
-                    description={t('language.german') === 'Deutsch' ? 'Erstelle deinen Account' : 'Create your account'}
-                  />
-                </TabsContent>
-              </div>
-            </Tabs>
+            <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
           </div>
 
           {/* Footer */}
