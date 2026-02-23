@@ -8,16 +8,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Star, 
-  User, 
-  Calendar, 
-  MessageCircle, 
-  Package, 
+  CircleUserRound, 
+  CalendarDays, 
+  MessageSquareText, 
+  PackageOpen, 
   ShoppingBag, 
-  Flag,
-  Award,
+  Megaphone,
+  Trophy,
   BarChart3,
   TrendingUp,
-  Clock
+  Hourglass
 } from 'lucide-react';
 import ReportSellerModal from './ReportSellerModal';
 
@@ -253,7 +253,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => setReportModalOpen(true)}
               >
-                <Flag className="h-4 w-4 mr-1" />
+                <Megaphone className="h-4 w-4 mr-1" />
                 Melden
               </Button>
             )}
@@ -280,7 +280,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                        <User className="h-12 w-12 text-primary" />
+                        <CircleUserRound className="h-12 w-12 text-primary" />
                       </div>
                     )}
                   </div>
@@ -291,14 +291,14 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                       <h2 className="text-2xl font-bold">@{sellerUsername}</h2>
                       {sellerProfile?.is_verified && (
                         <Badge className="w-fit mx-auto sm:mx-0 bg-green-500 hover:bg-green-600">
-                          <Award className="h-3 w-3 mr-1" />
+                          <Trophy className="h-3 w-3 mr-1" />
                           Verifiziert
                         </Badge>
                       )}
                     </div>
                     
                     <div className="flex items-center justify-center sm:justify-start gap-2 text-muted-foreground">
-                      <Calendar className="h-4 w-4" />
+                      <CalendarDays className="h-4 w-4" />
                       <span className="text-sm">Mitglied seit {memberSince}</span>
                     </div>
 
@@ -328,7 +328,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-blue-500/20">
-                      <Package className="h-4 w-4 text-blue-400" />
+                      <PackageOpen className="h-4 w-4 text-blue-400" />
                     </div>
                     <div>
                       <p className="text-xl font-bold">{stats.totalProducts}</p>
@@ -415,7 +415,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <Package className="h-5 w-5 text-muted-foreground" />
+                                <PackageOpen className="h-5 w-5 text-muted-foreground" />
                               </div>
                             )}
                           </div>
@@ -441,7 +441,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                     </div>
                   ) : (
                     <div className="text-center py-6">
-                      <Package className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                      <PackageOpen className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
                       <p className="text-muted-foreground text-sm">Keine aktiven Produkte</p>
                     </div>
                   )}
@@ -451,7 +451,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4" />
+                    <MessageSquareText className="h-4 w-4" />
                     Alle Bewertungen ({reviews.length})
                   </CardTitle>
                   <CardDescription>Käuferbewertungen für diesen Verkäufer</CardDescription>
@@ -469,7 +469,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                               </Badge>
                             </div>
                             <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Clock className="h-3 w-3" />
+                              <Hourglass className="h-3 w-3" />
                               {new Date(review.created_at).toLocaleDateString('de-DE')}
                             </div>
                           </div>
@@ -479,7 +479,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                             </p>
                           )}
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <User className="h-3 w-3" />
+                            <CircleUserRound className="h-3 w-3" />
                             @{review.reviewer_username}
                           </div>
                           {review.comment && (
@@ -492,7 +492,7 @@ const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                     </div>
                   ) : (
                     <div className="text-center py-6">
-                      <MessageCircle className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                      <MessageSquareText className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
                       <p className="text-muted-foreground text-sm">Noch keine Bewertungen</p>
                     </div>
                   )}

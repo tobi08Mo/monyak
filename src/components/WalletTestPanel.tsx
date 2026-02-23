@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { FlaskConical, Plus, Minus, AlertTriangle } from "lucide-react";
+import { FlaskConical, Plus, Minus, TriangleAlert } from "lucide-react";
 
 interface WalletTestPanelProps {
   onBalanceChange: () => void;
@@ -233,7 +233,7 @@ export function WalletTestPanel({ onBalanceChange }: WalletTestPanelProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start gap-2 p-3 bg-yellow-500/10 rounded-lg text-sm">
-          <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+          <TriangleAlert className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
           <p className="text-yellow-700 dark:text-yellow-400">
             Dieses Panel simuliert Einzahlungen und Auszahlungen ohne echte Blockchain-Transaktionen. 
             Nur für Testzwecke!

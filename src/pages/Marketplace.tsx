@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { LogOut, Wallet, Settings, Users, Menu, ShoppingBag, MessageCircle, Package, Download, Flag, MessagesSquare, Loader2, Search } from 'lucide-react';
+import { DoorOpen, WalletCards, Bolt, LayoutDashboard, Menu, ShoppingBag, MessageSquareText, PackageOpen, ArrowDownToLine, Megaphone, MessagesSquare, Loader2, Search } from 'lucide-react';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 import ProductModal from '@/components/ProductModal';
 import ShoppingCart from '@/components/ShoppingCart';
@@ -666,7 +666,7 @@ const Marketplace = () => {
                       {profile?.username}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/settings')}>
-                      <Settings className="h-4 w-4 mr-2" />
+                      <Bolt className="h-4 w-4 mr-2" />
                       {t('nav.settings')}
                     </DropdownMenuItem>
                     <DropdownMenuItem 
@@ -679,7 +679,7 @@ const Marketplace = () => {
                       }} 
                       className="relative"
                     >
-                      <Flag className="h-4 w-4 mr-2" />
+                      <Megaphone className="h-4 w-4 mr-2" />
                       {t('nav.reports')}
                       {newReportMessagesCount > 0 && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
@@ -706,22 +706,22 @@ const Marketplace = () => {
                       )}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/wallet')}>
-                      <Wallet className="h-4 w-4 mr-2" />
+                      <WalletCards className="h-4 w-4 mr-2" />
                       {t('nav.wallet')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setConversationsModalOpen(true)}>
-                      <MessageCircle className="h-4 w-4 mr-2" />
+                      <MessageSquareText className="h-4 w-4 mr-2" />
                       {t('nav.messages')}
                     </DropdownMenuItem>
                     {isModeratorOrAdmin && (
                       <DropdownMenuItem onClick={() => navigate('/admin')}>
-                        <Settings className="h-4 w-4 mr-2" />
+                        <Bolt className="h-4 w-4 mr-2" />
                         {profile?.role === 'admin' ? t('nav.admin') : t('nav.moderator')}
                       </DropdownMenuItem>
                     )}
                     {(profile?.role === 'seller' || profile?.role === 'admin') && (
                       <DropdownMenuItem onClick={() => navigate('/seller')} className="relative">
-                        <Users className="h-4 w-4 mr-2" />
+                        <LayoutDashboard className="h-4 w-4 mr-2" />
                         {t('nav.seller')}
                         {newOrdersCount > 0 && (
                           <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
@@ -731,7 +731,7 @@ const Marketplace = () => {
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
-                      <LogOut className="h-4 w-4 mr-2" />
+                      <DoorOpen className="h-4 w-4 mr-2" />
                       {t('nav.logout')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -749,11 +749,11 @@ const Marketplace = () => {
           <Tabs value={productTypeTab} onValueChange={(v) => setProductTypeTab(v as 'physical' | 'digital' | 'forum')} className="w-full">
             <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border/50">
               <TabsTrigger value="physical" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <Package className="h-3.5 w-3.5" />
+                <PackageOpen className="h-3.5 w-3.5" />
                 <span>Products</span>
               </TabsTrigger>
               <TabsTrigger value="digital" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <Download className="h-3.5 w-3.5" />
+                <ArrowDownToLine className="h-3.5 w-3.5" />
                 <span>Digital</span>
               </TabsTrigger>
               <TabsTrigger value="forum" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
@@ -867,7 +867,7 @@ const Marketplace = () => {
               {!isLoading && filteredProducts.length === 0 && (
                 <div className="text-center py-16 space-y-4">
                   <div className="mx-auto w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center">
-                    <Package className="h-8 w-8 text-muted-foreground/40" />
+                    <PackageOpen className="h-8 w-8 text-muted-foreground/40" />
                   </div>
                   <div className="space-y-1.5">
                     <p className="text-foreground font-medium">Keine Produkte gefunden</p>

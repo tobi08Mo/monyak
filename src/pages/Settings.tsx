@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Moon, Sun, Trash2, Shield, Download, ExternalLink, Eye } from 'lucide-react';
+import { ChevronLeft, Moon, Sun, Eraser, ShieldHalf, ArrowDownToLine, SquareArrowOutUpRight, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -78,7 +78,7 @@ export default function Settings() {
             onClick={() => navigate('/marketplace')}
             className="flex items-center gap-1 sm:gap-2 shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Zurück</span>
           </Button>
           <h1 className="text-xl sm:text-3xl font-bold truncate">Einstellungen</h1>
@@ -90,7 +90,7 @@ export default function Settings() {
         <Card id="privacy-guide">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+              <ShieldHalf className="h-5 w-5" />
               Datenschutz & Anonymität
             </CardTitle>
             <CardDescription>
@@ -107,9 +107,9 @@ export default function Settings() {
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" asChild>
                     <a href="https://www.torproject.org/download/" target="_blank" rel="noopener noreferrer">
-                      <Download className="h-4 w-4 mr-2" />
+                      <ArrowDownToLine className="h-4 w-4 mr-2" />
                       Tor Browser herunterladen
-                      <ExternalLink className="h-3 w-3 ml-1" />
+                      <SquareArrowOutUpRight className="h-3 w-3 ml-1" />
                     </a>
                   </Button>
                 </div>
@@ -154,13 +154,13 @@ export default function Settings() {
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" asChild className="text-xs sm:text-sm">
                     <a href="https://tails.boum.org/" target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-3 w-3 mr-1" />
+                      <SquareArrowOutUpRight className="h-3 w-3 mr-1" />
                       Tails OS
                     </a>
                   </Button>
                   <Button variant="outline" size="sm" asChild className="text-xs sm:text-sm">
                     <a href="https://www.whonix.org/" target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-3 w-3 mr-1" />
+                      <SquareArrowOutUpRight className="h-3 w-3 mr-1" />
                       Whonix
                     </a>
                   </Button>
@@ -174,7 +174,7 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
+              <Eraser className="h-5 w-5" />
               Kontoverwaltung
             </CardTitle>
             <CardDescription>
@@ -185,7 +185,7 @@ export default function Settings() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="w-full">
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Eraser className="h-4 w-4 mr-2" />
                   Konto löschen
                 </Button>
               </AlertDialogTrigger>

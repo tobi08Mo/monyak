@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart as ShoppingCartIcon, Trash2, Plus, Minus, Bitcoin, Coins } from 'lucide-react';
+import { ShoppingBag as ShoppingCartIcon, Eraser, Plus, Minus, Bitcoin, Coins } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -323,7 +323,7 @@ const ShoppingCart: React.FC<ShoppingCartProps> = ({
                           className="h-6 w-6 text-destructive"
                           onClick={() => onRemoveItem(item.id)}
                         >
-                          <Trash2 className="h-2 w-2" />
+                          <Eraser className="h-2 w-2" />
                         </Button>
                       </div>
                     ) : (
@@ -354,7 +354,7 @@ const ShoppingCart: React.FC<ShoppingCartProps> = ({
                           className="h-8 w-8 text-destructive"
                           onClick={() => onRemoveItem(item.id)}
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Eraser className="h-3 w-3" />
                         </Button>
                       </div>
                     )}

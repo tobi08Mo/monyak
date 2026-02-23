@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Shield, CheckCircle, Clock, RefreshCw, AlertTriangle, ExternalLink, User } from 'lucide-react';
+import { ShieldHalf, CircleCheckBig, Hourglass, RotateCw, TriangleAlert, SquareArrowOutUpRight, CircleUserRound } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -194,21 +194,21 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
       case 'held':
         return (
           <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-            <Shield className="h-3 w-3 mr-1" />
+            <ShieldHalf className="h-3 w-3 mr-1" />
             Im Escrow
           </Badge>
         );
       case 'released':
         return (
           <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-            <CheckCircle className="h-3 w-3 mr-1" />
+            <CircleCheckBig className="h-3 w-3 mr-1" />
             Freigegeben
           </Badge>
         );
       case 'partial_released':
         return (
           <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-            <Clock className="h-3 w-3 mr-1" />
+            <Hourglass className="h-3 w-3 mr-1" />
             Teilweise freigegeben
           </Badge>
         );
@@ -247,7 +247,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
     return (
       <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg">
         <div className="flex items-center gap-2">
-          <RefreshCw className="h-4 w-4 animate-spin" />
+          <RotateCw className="h-4 w-4 animate-spin" />
           <span className="text-sm">Lade Escrow-Status...</span>
         </div>
       </div>
@@ -259,7 +259,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
       <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-blue-600" />
+            <ShieldHalf className="h-4 w-4 text-blue-600" />
             <span className="font-medium text-sm">Escrow-Status</span>
           </div>
           {getStatusBadge(escrowStatus)}
@@ -282,7 +282,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <User className="h-3 w-3 text-muted-foreground" />
+                      <CircleUserRound className="h-3 w-3 text-muted-foreground" />
                       <span className="text-sm font-medium">{holding.seller_username}</span>
                     </div>
                     {getStatusBadge(holding.status)}
@@ -311,7 +311,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   
                   {remainingDays > 0 && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                      <Clock className="h-3 w-3" />
+                       <Hourglass className="h-3 w-3" />
                       <span>
                         Auto-Freigabe in {remainingDays} Tag{remainingDays !== 1 ? 'en' : ''}
                       </span>
@@ -328,12 +328,12 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                         >
                           {releasing === holding.id ? (
                             <>
-                              <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                               <RotateCw className="h-3 w-3 mr-1 animate-spin" />
                               Freigeben...
                             </>
                           ) : (
                             <>
-                              <CheckCircle className="h-3 w-3 mr-1" />
+                              <CircleCheckBig className="h-3 w-3 mr-1" />
                               Erhalt bestätigen
                             </>
                           )}
@@ -376,7 +376,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                         setShowDisputeModal(true);
                       }}
                     >
-                      <AlertTriangle className="h-3 w-3 mr-1" />
+                      <TriangleAlert className="h-3 w-3 mr-1" />
                       Dispute
                     </Button>
                   </div>
@@ -391,7 +391,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
           <>
             {autoReleaseAt && getRemainingDays(autoReleaseAt) > 0 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Clock className="h-3 w-3" />
+                <Hourglass className="h-3 w-3" />
                 <span>
                   Auto-Freigabe in {getRemainingDays(autoReleaseAt)} Tag{getRemainingDays(autoReleaseAt) !== 1 ? 'en' : ''}
                   {autoReleaseAt && ` (${new Date(autoReleaseAt).toLocaleDateString('de-DE')})`}
@@ -409,12 +409,12 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   >
                     {releasing ? (
                       <>
-                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                         <RotateCw className="h-4 w-4 mr-2 animate-spin" />
                         Wird freigegeben...
                       </>
                     ) : (
                       <>
-                        <CheckCircle className="h-4 w-4 mr-2" />
+                        <CircleCheckBig className="h-4 w-4 mr-2" />
                         Erhalt bestätigen
                       </>
                     )}
@@ -459,7 +459,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   setShowDisputeModal(true);
                 }}
               >
-                <AlertTriangle className="h-4 w-4 mr-2" />
+                <TriangleAlert className="h-4 w-4 mr-2" />
                 Dispute öffnen
               </Button>
             </div>
@@ -477,7 +477,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="h-3 w-3 text-green-600" />
+                     <CircleCheckBig className="h-3 w-3 text-green-600" />
                     <span className="font-medium">{holding.seller_username}</span>
                   </div>
                   {getStatusBadge(holding.status)}
@@ -511,7 +511,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
             
             {blockchainTxHash && (
               <div className="flex items-center gap-2 p-2 bg-green-100 dark:bg-green-900/30 rounded text-xs">
-                <CheckCircle className="h-3 w-3 text-green-600" />
+                <CircleCheckBig className="h-3 w-3 text-green-600" />
                 <span className="text-green-700 dark:text-green-300">
                   Blockchain TX: 
                 </span>
@@ -525,7 +525,7 @@ export const EscrowStatus: React.FC<EscrowStatusProps> = ({
                   className="font-mono text-blue-600 hover:underline flex items-center gap-1"
                 >
                   {blockchainTxHash.slice(0, 12)}...{blockchainTxHash.slice(-8)}
-                  <ExternalLink className="h-3 w-3" />
+                  <SquareArrowOutUpRight className="h-3 w-3" />
                 </a>
               </div>
             )}

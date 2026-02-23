@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ShoppingCart, User, Minus, Plus, MessageCircle, Share2, Star, ChevronDown } from 'lucide-react';
+import { ShoppingBag, CircleUserRound, Minus, Plus, MessageSquareText, Forward, Star, ChevronDown } from 'lucide-react';
 import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/hooks/useCart';
@@ -291,7 +291,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
               onClick={() => setSellerProfileOpen(true)}
               className="flex items-center space-x-1 text-xs sm:text-sm text-muted-foreground hover:text-primary transition-colors cursor-pointer group"
             >
-              <User className="h-3 w-3 sm:h-4 sm:w-4" />
+              <CircleUserRound className="h-3 w-3 sm:h-4 sm:w-4" />
               <span className="group-hover:underline">Verkäufer: @{sellerUsername}</span>
             </button>
             {sellerRating && sellerRating.total_reviews > 0 && (
@@ -471,7 +471,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
               onClick={handleShare}
               className="flex-1 h-10"
             >
-              <Share2 className="h-4 w-4 mr-2" />
+              <Forward className="h-4 w-4 mr-2" />
               <span className="text-sm">Teilen</span>
             </Button>
             
@@ -482,7 +482,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
                 onClick={() => onStartChat(product)}
                 className="flex-1 h-10"
               >
-                <MessageCircle className="h-4 w-4 mr-2" />
+                <MessageSquareText className="h-4 w-4 mr-2" />
                 <span className="text-sm">Kontakt</span>
               </Button>
             )}
@@ -547,7 +547,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
                 onOpenChange(false);
               }}
             >
-              <ShoppingCart className="h-4 w-4 mr-2" />
+              <ShoppingBag className="h-4 w-4 mr-2" />
               <span className="text-sm">Jetzt kaufen</span>
             </Button>
           </div>
@@ -568,7 +568,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
           <SheetContent side="bottom" className="h-[85vh] overflow-y-auto">
             <SheetHeader className="pb-2">
               <SheetTitle className="flex items-center space-x-2 text-sm">
-                <ShoppingCart className="h-4 w-4" />
+                <ShoppingBag className="h-4 w-4" />
                 <span className="line-clamp-2">{product.title}</span>
               </SheetTitle>
             </SheetHeader>
@@ -591,7 +591,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, open, onOpenChange
         <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[95vh] overflow-y-auto sm:max-w-2xl w-[95vw] sm:w-full p-3 sm:p-6">
           <DialogHeader className="pb-2">
             <DialogTitle className="flex items-center space-x-2 text-sm sm:text-base">
-              <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
+              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
               <span className="line-clamp-2">{product.title}</span>
             </DialogTitle>
           </DialogHeader>
