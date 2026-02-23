@@ -1,10 +1,12 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Search, ShoppingBag, MessageCircle, User, Wallet, Package, Settings, Shield } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Home, Search, ShoppingBag, MessageCircle, User, LogOut, Settings, Wallet, Package, Flag } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
 
 interface MobileBottomNavProps {
   onSearchClick?: () => void;
@@ -25,11 +27,18 @@ export function MobileBottomNav({
   const navigate = useNavigate();
   const location = useLocation();
   const { getCartItemCount } = useCart();
+  const { signOut, profile } = useAuth();
   const cartCount = getCartItemCount();
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (!isMobile) return null;
 
   const isActive = (path: string) => location.pathname === path;
+
+  const handleSignOut = async () => {
+    setProfileOpen(false);
+    await signOut();
+  };
 
   const items = [
     {
@@ -61,35 +70,64 @@ export function MobileBottomNav({
     {
       icon: User,
       label: 'Profil',
-      action: () => navigate('/settings'),
-      active: isActive('/settings'),
+      action: () => setProfileOpen(true),
+      active: false,
     },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 safe-area-bottom">
-      <div className="grid grid-cols-5 h-14">
-        {items.map((item) => (
-          <button
-            key={item.label}
-            onClick={item.action}
-            className={cn(
-              "flex flex-col items-center justify-center gap-0.5 text-[10px] relative",
-              item.active
-                ? "text-primary font-bold"
-                : "text-muted-foreground"
-            )}
-          >
-            <item.icon className="h-5 w-5" />
-            <span>{item.label}</span>
-            {item.badge && item.badge > 0 && (
-              <span className="absolute top-1 right-1/2 translate-x-3 -translate-y-0 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full h-4 min-w-4 flex items-center justify-center px-1">
-                {item.badge > 99 ? '99+' : item.badge}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </nav>
+    <>
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 safe-area-bottom">
+        <div className="grid grid-cols-5 h-14">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              onClick={item.action}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 text-[10px] relative",
+                item.active
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground"
+              )}
+            >
+              <item.icon className="h-5 w-5" />
+              <span>{item.label}</span>
+              {item.badge && item.badge > 0 && (
+                <span className="absolute top-1 right-1/2 translate-x-3 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full h-4 min-w-4 flex items-center justify-center px-1">
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Profile Menu Sheet */}
+      <Sheet open={profileOpen} onOpenChange={setProfileOpen}>
+        <SheetContent side="bottom" className="rounded-t-lg">
+          <SheetHeader className="pb-2">
+            <SheetTitle className="text-left">{profile?.username || 'Profil'}</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-1 pb-4">
+            <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/settings'); }}>
+              <Settings className="h-4 w-4" /> Einstellungen
+            </Button>
+            <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/wallet'); }}>
+              <Wallet className="h-4 w-4" /> Wallet
+            </Button>
+            <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/orders'); }}>
+              <Package className="h-4 w-4" /> Bestellungen
+            </Button>
+            <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/reports'); }}>
+              <Flag className="h-4 w-4" /> Meldungen
+            </Button>
+            <div className="border-t border-border my-2" />
+            <Button variant="ghost" className="w-full justify-start gap-3 h-11 text-destructive hover:text-destructive" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" /> Ausloggen
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
