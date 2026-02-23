@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, CheckCircle, Clock, AlertCircle, Loader2, X } from "lucide-react";
+import { ClipboardCopy, CircleCheck, Timer, CircleAlert, Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -264,13 +264,13 @@ export function CryptoDepositNew() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30"><Clock className="h-3 w-3 mr-1" /> Wartet auf Zahlung</Badge>;
+        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30"><Timer className="h-3 w-3 mr-1" /> Wartet auf Zahlung</Badge>;
       case 'received':
         return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/30"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Unbestätigt</Badge>;
       case 'completed':
-        return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30"><CheckCircle className="h-3 w-3 mr-1" /> Bestätigt</Badge>;
+        return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30"><CircleCheck className="h-3 w-3 mr-1" /> Bestätigt</Badge>;
       case 'expired':
-        return <Badge variant="outline" className="bg-red-500/10 text-red-600 border-red-500/30"><AlertCircle className="h-3 w-3 mr-1" /> Abgelaufen</Badge>;
+        return <Badge variant="outline" className="bg-red-500/10 text-red-600 border-red-500/30"><CircleAlert className="h-3 w-3 mr-1" /> Abgelaufen</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -322,12 +322,12 @@ export function CryptoDepositNew() {
               <code className="text-xl font-bold font-mono">
                 {activeDeposit.requested_amount_crypto.toFixed(8)} {activeDeposit.currency}
               </code>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => copyToClipboard(activeDeposit.requested_amount_crypto.toFixed(8), "Betrag")}
               >
-                <Copy className="h-4 w-4" />
+                <ClipboardCopy className="h-4 w-4" />
               </Button>
             </div>
             {activeDeposit.status === 'received' && activeDeposit.received_amount_crypto > 0 && (
@@ -356,13 +356,13 @@ export function CryptoDepositNew() {
               <code className="flex-1 p-2.5 bg-muted rounded-lg text-xs break-all font-mono">
                 {activeDeposit.address}
               </code>
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => copyToClipboard(activeDeposit.address, "Adresse")}
                 className="h-9 w-9 p-0"
               >
-                <Copy className="h-4 w-4" />
+                <ClipboardCopy className="h-4 w-4" />
               </Button>
             </div>
           </div>

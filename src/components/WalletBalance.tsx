@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Wallet } from "lucide-react";
+import { RotateCw, Coins } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -157,13 +157,13 @@ export function WalletBalance() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Wallet className="h-5 w-5" />
+            <Coins className="h-5 w-5" />
             Wallet-Guthaben
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" />
+            <RotateCw className="h-6 w-6 animate-spin mx-auto mb-2" />
             <p className="text-muted-foreground">Guthaben wird geladen...</p>
           </div>
         </CardContent>
@@ -176,7 +176,7 @@ export function WalletBalance() {
       <CardHeader className="pb-3 sm:pb-4 px-3 sm:px-6">
         <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2">
-            <Wallet className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+            <Coins className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             <span className="text-base sm:text-lg">Wallet-Guthaben</span>
           </div>
           <Button
@@ -186,7 +186,7 @@ export function WalletBalance() {
             disabled={refreshing}
             className="flex items-center justify-center gap-2 h-9 text-xs sm:text-sm self-stretch sm:self-auto"
           >
-            <RefreshCw className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RotateCw className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Prüfe...' : 'Aktualisieren'}
           </Button>
         </CardTitle>

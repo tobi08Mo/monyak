@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
@@ -158,9 +158,9 @@ export function TransactionHistory() {
                         isIncoming ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
                       }`}>
                         {isIncoming ? (
-                          <ArrowDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <ArrowDownLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         ) : (
-                          <ArrowUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
