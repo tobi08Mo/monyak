@@ -32,6 +32,8 @@ export function CryptoDepositNew() {
   const { user } = useAuth();
   const [selectedCrypto, setSelectedCrypto] = useState<"BTC" | "LTC">("LTC");
   const [cryptoAmount, setCryptoAmount] = useState<string>("0.001");
+  const [inputMode, setInputMode] = useState<'crypto' | 'eur'>('eur');
+  const [eurAmount, setEurAmount] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [activeDeposit, setActiveDeposit] = useState<DepositAddress | null>(null);
   const [timeLeft, setTimeLeft] = useState<string>("");
@@ -144,7 +146,9 @@ export function CryptoDepositNew() {
       return;
     }
 
-    const amount = parseFloat(cryptoAmount);
+    const amount = inputMode === 'eur' 
+      ? (parseFloat(eurAmount) || 0) / price 
+      : parseFloat(cryptoAmount);
     if (!amount || amount <= 0) {
       toast({
         title: "Ungültiger Betrag",
@@ -273,7 +277,10 @@ export function CryptoDepositNew() {
   };
 
   const price = selectedCrypto === 'BTC' ? cryptoPrices.btc : cryptoPrices.ltc;
-  const eurPreview = (parseFloat(cryptoAmount) || 0) * price;
+  const effectiveCryptoAmount = inputMode === 'eur' 
+    ? (parseFloat(eurAmount) || 0) / price 
+    : (parseFloat(cryptoAmount) || 0);
+  const eurPreview = effectiveCryptoAmount * price;
   const CurrentCryptoIcon = selectedCrypto === 'BTC' ? BitcoinIcon : LitecoinIcon;
   const bgColor = selectedCrypto === 'BTC' ? 'bg-orange-500/10' : 'bg-blue-500/10';
 
@@ -460,27 +467,71 @@ export function CryptoDepositNew() {
           </RadioGroup>
         </div>
 
-        {/* Amount Input */}
+        {/* Amount Input with EUR/Crypto Toggle */}
         <div className="space-y-2">
-          <Label htmlFor="crypto-amount" className="text-sm">
-            Betrag in {selectedCrypto}
-          </Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="deposit-amount" className="text-sm">
+              {inputMode === 'eur' ? 'Betrag in EUR' : `Betrag in ${selectedCrypto}`}
+            </Label>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (inputMode === 'crypto') {
+                  // Switch to EUR - convert current crypto to EUR
+                  const currentCrypto = parseFloat(cryptoAmount) || 0;
+                  setEurAmount((currentCrypto * price).toFixed(2));
+                  setInputMode('eur');
+                } else {
+                  // Switch to crypto - convert current EUR to crypto
+                  const currentEur = parseFloat(eurAmount) || 0;
+                  setCryptoAmount((currentEur / price).toFixed(8));
+                  setInputMode('crypto');
+                }
+              }}
+              className="text-xs text-primary h-auto py-1 px-2"
+            >
+              {inputMode === 'eur' ? `In ${selectedCrypto} eingeben` : 'In EUR eingeben'}
+            </Button>
+          </div>
           <div className="relative">
-            <CurrentCryptoIcon size="sm" className="absolute left-3 top-1/2 transform -translate-y-1/2" />
-            <Input
-              id="crypto-amount"
-              type="number"
-              value={cryptoAmount}
-              onChange={(e) => setCryptoAmount(e.target.value)}
-              placeholder={selectedCrypto === 'BTC' ? "0.001" : "0.1"}
-              className="pl-9"
-              step="0.00000001"
-              min={selectedCrypto === 'BTC' ? "0.00001" : "0.0001"}
-            />
+            {inputMode === 'crypto' ? (
+              <>
+                <CurrentCryptoIcon size="sm" className="absolute left-3 top-1/2 transform -translate-y-1/2" />
+                <Input
+                  id="deposit-amount"
+                  type="number"
+                  value={cryptoAmount}
+                  onChange={(e) => setCryptoAmount(e.target.value)}
+                  placeholder={selectedCrypto === 'BTC' ? "0.001" : "0.1"}
+                  className="pl-9"
+                  step="0.00000001"
+                  min={selectedCrypto === 'BTC' ? "0.00001" : "0.0001"}
+                />
+              </>
+            ) : (
+              <>
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground font-medium">€</span>
+                <Input
+                  id="deposit-amount"
+                  type="number"
+                  value={eurAmount}
+                  onChange={(e) => setEurAmount(e.target.value)}
+                  placeholder="10.00"
+                  className="pl-8"
+                  step="0.01"
+                  min="1"
+                />
+              </>
+            )}
           </div>
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Min: {selectedCrypto === 'BTC' ? '0.00001 BTC' : '0.0001 LTC'}</span>
-            <span>≈ €{eurPreview.toFixed(2)}</span>
+            {inputMode === 'eur' ? (
+              <span>≈ {effectiveCryptoAmount.toFixed(8)} {selectedCrypto}</span>
+            ) : (
+              <span>≈ €{eurPreview.toFixed(2)}</span>
+            )}
           </div>
         </div>
 
