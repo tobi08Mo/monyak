@@ -605,7 +605,7 @@ const Marketplace = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        <p className="text-muted-foreground">Laden...</p>
       </div>
     );
   }
@@ -615,9 +615,9 @@ const Marketplace = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-background" style={{ backgroundImage: 'radial-gradient(ellipse at top, hsl(316 13% 47% / 0.03), transparent 50%)' }}>
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border/50 bg-card/80 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-border bg-card sticky top-0 z-50">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <OracleLogo size="sm" className="cursor-pointer" />

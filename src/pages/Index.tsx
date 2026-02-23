@@ -36,15 +36,15 @@ const Index = () => {
     }
   };
 
-  // Show splash for unauthenticated users who haven't seen it yet
-  if (!loading && !user && showSplash && !hasSeenSplash) {
-    return <SplashScreen onComplete={handleSplashComplete} duration={2800} />;
+  // Skip splash screen entirely for 2010s flat look
+  if (!loading && !user) {
+    return <Navigate to="/auth" replace />;
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground">Laden...</p>
       </div>
     );
   }
