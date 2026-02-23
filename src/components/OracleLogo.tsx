@@ -10,10 +10,10 @@ interface OracleLogoProps {
 }
 
 const sizeMap = {
-  sm: { icon: 32, text: 'text-lg' },
-  md: { icon: 48, text: 'text-xl' },
-  lg: { icon: 64, text: 'text-2xl' },
-  xl: { icon: 96, text: 'text-4xl' },
+  sm: { icon: 40, text: 'text-lg' },
+  md: { icon: 56, text: 'text-xl' },
+  lg: { icon: 80, text: 'text-2xl' },
+  xl: { icon: 120, text: 'text-4xl' },
 };
 
 export const OracleLogo: React.FC<OracleLogoProps> = ({
