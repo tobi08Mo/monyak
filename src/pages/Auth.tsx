@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import SignInForm from '@/components/auth/SignInForm';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
+import medusaLogo from '@/assets/medusa-logo.png';
 
 const Auth = () => {
   const { user, signIn, loading } = useAuth();
@@ -64,14 +65,10 @@ const Auth = () => {
         <div className="hidden lg:flex lg:w-1/2 bg-card border-r border-border">
           <div className="flex flex-col justify-center items-center w-full p-12">
             <div className="max-w-sm space-y-6">
-              {/* Simple eye icon */}
+              {/* Medusa Logo */}
               <div className="text-center">
-                <div className="inline-block border-2 border-foreground rounded-full p-6 mb-4">
-                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-foreground">
-                    <path d="M32 12C18 12 8 32 8 32C8 32 18 52 32 52C46 52 56 32 56 32C56 32 46 12 32 12Z" stroke="currentColor" strokeWidth="2" fill="none" />
-                    <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="2" fill="none" />
-                    <circle cx="32" cy="32" r="5" fill="currentColor" />
-                  </svg>
+                <div className="inline-block mb-4">
+                  <img src={medusaLogo} alt="Oracle Market" width={80} height={80} />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground">Oracle Market</h1>
                 <p className="text-muted-foreground mt-2">
@@ -121,13 +118,9 @@ const Auth = () => {
               </span>
             </div>
 
-            {/* Simple eye for mobile */}
+            {/* Medusa Logo for mobile */}
             <div className="lg:hidden text-center">
-              <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-foreground inline-block">
-                <path d="M32 12C18 12 8 32 8 32C8 32 18 52 32 52C46 52 56 32 56 32C56 32 46 12 32 12Z" stroke="currentColor" strokeWidth="2" fill="none" />
-                <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="2" fill="none" />
-                <circle cx="32" cy="32" r="5" fill="currentColor" />
-              </svg>
+              <img src={medusaLogo} alt="Oracle Market" width={48} height={48} className="inline-block" />
               <p className="font-bold text-foreground mt-1">Oracle Market</p>
             </div>
 
