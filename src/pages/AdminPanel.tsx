@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Eraser, Plus, UsersRound, Pencil, Eye, Wifi, Bitcoin, RotateCw, UserRoundPlus, Globe, ShieldHalf, Bolt } from 'lucide-react';
+import { Eraser, Plus, UsersRound, Pencil, Eye, Wifi, Bitcoin, RotateCw, UserRoundPlus, Globe, ShieldHalf, Bolt, Trash2, RefreshCw } from 'lucide-react';
 import { EscrowSettings } from '@/components/EscrowSettings';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EditProductModal from '@/components/EditProductModal';
@@ -516,7 +516,7 @@ const AdminPanel = () => {
           <Card>
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
-                <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
+                <UserRoundPlus className="h-4 w-4 sm:h-5 sm:w-5" />
                 <span>Neuen Nutzer erstellen</span>
               </CardTitle>
               <CardDescription className="text-xs sm:text-sm">
@@ -565,7 +565,7 @@ const AdminPanel = () => {
                 disabled={creatingUser || !newUserForm.username.trim() || !newUserForm.password}
                 className="w-full sm:w-auto"
               >
-                <UserPlus className="h-4 w-4 mr-2" />
+                <UserRoundPlus className="h-4 w-4 mr-2" />
                 {creatingUser ? 'Wird erstellt...' : 'Nutzer erstellen'}
               </Button>
             </CardContent>
@@ -966,7 +966,7 @@ const AdminPanel = () => {
                             setEditModalOpen(true);
                           }}
                         >
-                          <Edit className="h-4 w-4 mr-1" />
+                          <Pencil className="h-4 w-4 mr-1" />
                           Bearbeiten
                         </Button>
                         <AlertDialog>

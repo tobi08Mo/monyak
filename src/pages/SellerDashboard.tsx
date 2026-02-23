@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { CloudUpload, Pencil, PackageSearch, CircleUserRound, Truck, CircleCheckBig, Plus, TriangleAlert } from 'lucide-react';
+import { CloudUpload, Pencil, PackageSearch, CircleUserRound, Truck, CircleCheckBig, Plus, TriangleAlert, PackageOpen, Upload } from 'lucide-react';
 import { MultiFileUpload } from '@/components/ui/multi-file-upload';
 import EditProductModal from '@/components/EditProductModal';
 import OrderStatusModal from '@/components/OrderStatusModal';
@@ -585,12 +585,12 @@ const fetchOrders = async () => {
         <Tabs defaultValue="products" className="w-full">
           <TabsList className={`grid w-full ${profile?.role === 'admin' ? 'grid-cols-4' : 'grid-cols-3'} h-auto`}>
             <TabsTrigger value="profile" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
-              <User className="h-3 w-3 sm:h-4 sm:w-4" />
+              <CircleUserRound className="h-3 w-3 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Mein Profil</span>
               <span className="sm:hidden">Profil</span>
             </TabsTrigger>
             <TabsTrigger value="products" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
-              <Package className="h-3 w-3 sm:h-4 sm:w-4" />
+              <PackageOpen className="h-3 w-3 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Produkte</span>
               <span className="sm:hidden">Prod.</span>
             </TabsTrigger>
@@ -601,7 +601,7 @@ const fetchOrders = async () => {
             </TabsTrigger>
             {profile?.role === 'admin' && (
               <TabsTrigger value="disputes" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
-                <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" />
+                <CircleCheckBig className="h-3 w-3 sm:h-4 sm:w-4" />
                 <span className="hidden sm:inline">Streitfälle</span>
                 <span className="sm:hidden">Streit</span>
               </TabsTrigger>
@@ -943,7 +943,7 @@ const fetchOrders = async () => {
                                 setEditModalOpen(true);
                               }}
                             >
-                              <Edit className="h-4 w-4 mr-1" />
+                              <Pencil className="h-4 w-4 mr-1" />
                               Bearbeiten
                             </Button>
                             <Button
@@ -1187,7 +1187,7 @@ const fetchOrders = async () => {
                                 setSellerDisputeModalOpen(true);
                               }}
                             >
-                              <AlertTriangle className="h-4 w-4 mr-1" />
+                              <TriangleAlert className="h-4 w-4 mr-1" />
                               Dispute
                             </Button>
                           </div>
