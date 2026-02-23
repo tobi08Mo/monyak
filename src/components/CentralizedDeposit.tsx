@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Bitcoin, Coins, Euro, CheckCircle, X, AlertTriangle } from "lucide-react";
+import { ClipboardCopy, Bitcoin, Coins, Euro, CircleCheckBig, X, TriangleAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -347,7 +347,7 @@ export function CentralizedDeposit() {
         <CardContent className="space-y-4">
           {/* Critical: Exact Amount */}
           <Alert className="border-amber-500 bg-amber-500/10">
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <TriangleAlert className="h-4 w-4 text-amber-500" />
             <AlertDescription className="text-sm">
               <strong>WICHTIG:</strong> Sende <strong>EXAKT</strong> den angegebenen Betrag! Der eindeutige Betrag wird dir automatisch zugeordnet.
             </AlertDescription>
@@ -365,7 +365,7 @@ export function CentralizedDeposit() {
                 size="sm" 
                 onClick={() => copyToClipboard(activeRequest.crypto_amount.toFixed(8), "Betrag")}
               >
-                <Copy className="h-4 w-4" />
+                 <ClipboardCopy className="h-4 w-4" />
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -398,7 +398,7 @@ export function CentralizedDeposit() {
                 onClick={() => copyToClipboard(activeRequest.address, "Adresse")}
                 className="h-9 w-9 p-0"
               >
-                <Copy className="h-4 w-4" />
+                <ClipboardCopy className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -524,15 +524,15 @@ export function CentralizedDeposit() {
         {/* Advantages */}
         <div className="bg-muted/50 p-3 rounded-lg text-xs space-y-1">
           <div className="flex items-center gap-2 text-green-600">
-            <CheckCircle className="h-3.5 w-3.5" />
+             <CircleCheckBig className="h-3.5 w-3.5" />
             <span>Automatische Zuordnung durch eindeutigen Betrag</span>
           </div>
           <div className="flex items-center gap-2 text-green-600">
-            <CheckCircle className="h-3.5 w-3.5" />
+            <CircleCheckBig className="h-3.5 w-3.5" />
             <span>Kurs wird für 2 Stunden gesperrt</span>
           </div>
           <div className="flex items-center gap-2 text-green-600">
-            <CheckCircle className="h-3.5 w-3.5" />
+            <CircleCheckBig className="h-3.5 w-3.5" />
             <span>Funktioniert mit allen Wallets (Exodus, Ledger, etc.)</span>
           </div>
         </div>

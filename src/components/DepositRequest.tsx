@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Euro, RefreshCw, X, CheckCircle2, PartyPopper } from "lucide-react";
+import { ClipboardCopy, Euro, RotateCw, X, CircleCheckBig, PartyPopper } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 import { useAuth } from "@/contexts/AuthContext";
@@ -523,7 +523,7 @@ export function DepositRequest() {
                   {existingRequest.address}
                 </code>
                 <Button variant="outline" size="sm" onClick={copyAddress} className="h-9 w-9 p-0 flex-shrink-0">
-                  <Copy className="h-4 w-4" />
+                   <ClipboardCopy className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -535,7 +535,7 @@ export function DepositRequest() {
                   {existingRequest.qr_data}
                 </code>
                 <Button variant="outline" size="sm" onClick={copyQRData} className="h-9 w-9 p-0 flex-shrink-0">
-                  <Copy className="h-4 w-4" />
+                  <ClipboardCopy className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -574,7 +574,7 @@ export function DepositRequest() {
         </CardHeader>
         <CardContent className="text-center py-6 sm:py-8 px-3 sm:px-6">
           <div className="flex flex-col items-center gap-3">
-            <RefreshCw className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
+            <RotateCw className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
             <p className="text-muted-foreground text-xs sm:text-sm">
               {generatingAddresses ? "Adressen werden erstellt..." : "Adressen werden geladen..."}
             </p>
@@ -667,7 +667,7 @@ export function DepositRequest() {
         >
           {loading ? (
             <>
-              <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+              <RotateCw className="h-4 w-4 mr-2 animate-spin" />
               Wird erstellt...
             </>
           ) : existingRequest ? (
@@ -733,7 +733,7 @@ export function DepositRequest() {
             onClick={() => setSuccessDialog(null)} 
             className="w-full mt-2"
           >
-            <CheckCircle2 className="h-4 w-4 mr-2" />
+            <CircleCheckBig className="h-4 w-4 mr-2" />
             Verstanden
           </Button>
         </DialogContent>

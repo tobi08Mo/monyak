@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageSquareText, Send, X } from "lucide-react";
 
 interface SimpleChatModalProps {
   open: boolean;
@@ -167,7 +167,7 @@ export function SimpleChatModal({
         <DialogHeader className="px-6 py-4 border-b">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
+              <MessageSquareText className="h-5 w-5" />
               <div>
                 <h3 className="font-semibold">{user?.id === sellerId ? 'Conversation with customer' : `Chat with ${sellerUsername || 'Seller'}`}</h3>
                 <p className="text-sm text-muted-foreground">{productTitle}</p>
@@ -182,7 +182,7 @@ export function SimpleChatModal({
             <div className="space-y-4">
               {messages.length === 0 ? (
                 <div className="text-center py-8">
-                  <MessageCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <MessageSquareText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-muted-foreground">No messages yet. Start the conversation!</p>
                 </div>
               ) : (

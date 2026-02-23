@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Bitcoin, Coins, AlertTriangle, Eye, EyeOff, Upload, HelpCircle, ChevronDown } from "lucide-react";
+import { Bitcoin, Coins, TriangleAlert, Eye, EyeOff, CloudUpload, CircleHelp, ChevronDown } from "lucide-react";
 
 interface WalletImportModalProps {
   open: boolean;
@@ -95,7 +95,7 @@ export const WalletImportModal = ({ open, onOpenChange, onSuccess }: WalletImpor
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
+            <CloudUpload className="h-5 w-5" />
             Wallet importieren
           </DialogTitle>
           <DialogDescription>
@@ -113,7 +113,7 @@ export const WalletImportModal = ({ open, onOpenChange, onSuccess }: WalletImpor
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="w-full justify-between text-muted-foreground hover:text-foreground">
               <span className="flex items-center gap-2">
-                <HelpCircle className="h-4 w-4" />
+                <CircleHelp className="h-4 w-4" />
                 Wo finde ich meinen Private Key?
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform ${helpOpen ? 'rotate-180' : ''}`} />

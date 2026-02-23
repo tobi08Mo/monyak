@@ -8,15 +8,15 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { 
   Menu, 
   Search, 
-  ShoppingCart, 
-  User, 
+  ShoppingBag, 
+  CircleUserRound, 
   Heart, 
-  Filter, 
-  Grid, 
-  List,
-  ArrowUp,
+  SlidersHorizontal, 
+  LayoutGrid, 
+  StretchHorizontal,
+  ChevronsUp,
   Phone,
-  MessageCircle
+  MessageSquareText
 } from "lucide-react";
 
 interface MobileOptimizationsProps {
@@ -74,7 +74,7 @@ export function MobileOptimizations({
                   Search Products
                 </Button>
                 <Button variant="ghost" className="w-full justify-start">
-                  <Grid className="h-4 w-4 mr-2" />
+                  <LayoutGrid className="h-4 w-4 mr-2" />
                   Categories
                 </Button>
                 <Button variant="ghost" className="w-full justify-start">
@@ -82,11 +82,11 @@ export function MobileOptimizations({
                   Cart ({cartItemCount})
                 </Button>
                 <Button variant="ghost" className="w-full justify-start">
-                  <User className="h-4 w-4 mr-2" />
+                  <CircleUserRound className="h-4 w-4 mr-2" />
                   Profile
                 </Button>
                 <Button variant="ghost" className="w-full justify-start">
-                  <MessageCircle className="h-4 w-4 mr-2" />
+                  <MessageSquareText className="h-4 w-4 mr-2" />
                   Messages
                 </Button>
               </div>
@@ -99,7 +99,7 @@ export function MobileOptimizations({
           {/* Right Actions */}
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" className="relative">
-              <ShoppingCart className="h-5 w-5" />
+              <ShoppingBag className="h-5 w-5" />
               {cartItemCount > 0 && (
                 <Badge 
                   variant="destructive" 
@@ -129,7 +129,7 @@ export function MobileOptimizations({
         <Drawer>
           <DrawerTrigger asChild>
             <Button variant="outline" size="sm">
-              <Filter className="h-4 w-4 mr-2" />
+              <SlidersHorizontal className="h-4 w-4 mr-2" />
               Filter
             </Button>
           </DrawerTrigger>
@@ -173,14 +173,14 @@ export function MobileOptimizations({
             size="sm"
             onClick={() => setViewMode('grid')}
           >
-            <Grid className="h-4 w-4" />
+             <LayoutGrid className="h-4 w-4" />
           </Button>
           <Button
             variant={viewMode === 'list' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setViewMode('list')}
           >
-            <List className="h-4 w-4" />
+            <StretchHorizontal className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function MobileOptimizations({
       <nav className="fixed bottom-0 left-0 right-0 bg-background border-t z-40">
         <div className="grid grid-cols-5 gap-1 p-2">
           <Button variant="ghost" className="flex flex-col gap-1 h-auto p-2">
-            <Grid className="h-4 w-4" />
+            <LayoutGrid className="h-4 w-4" />
             <span className="text-xs">Home</span>
           </Button>
           
@@ -204,7 +204,7 @@ export function MobileOptimizations({
           </Button>
           
           <Button variant="ghost" className="flex flex-col gap-1 h-auto p-2 relative">
-            <ShoppingCart className="h-4 w-4" />
+            <ShoppingBag className="h-4 w-4" />
             <span className="text-xs">Cart</span>
             {cartItemCount > 0 && (
               <Badge 
@@ -217,12 +217,12 @@ export function MobileOptimizations({
           </Button>
           
           <Button variant="ghost" className="flex flex-col gap-1 h-auto p-2">
-            <MessageCircle className="h-4 w-4" />
+            <MessageSquareText className="h-4 w-4" />
             <span className="text-xs">Chat</span>
           </Button>
           
           <Button variant="ghost" className="flex flex-col gap-1 h-auto p-2">
-            <User className="h-4 w-4" />
+            <CircleUserRound className="h-4 w-4" />
             <span className="text-xs">Profile</span>
           </Button>
         </div>
@@ -236,7 +236,7 @@ export function MobileOptimizations({
             onClick={scrollToTop}
             className="rounded-full w-12 h-12 shadow-lg"
           >
-            <ArrowUp className="h-4 w-4" />
+            <ChevronsUp className="h-4 w-4" />
           </Button>
         )}
         

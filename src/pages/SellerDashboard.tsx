@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Upload, Edit, Package, User, Truck, CheckCircle, Plus, AlertTriangle } from 'lucide-react';
+import { CloudUpload, Pencil, PackageSearch, CircleUserRound, Truck, CircleCheckBig, Plus, TriangleAlert } from 'lucide-react';
 import { MultiFileUpload } from '@/components/ui/multi-file-upload';
 import EditProductModal from '@/components/EditProductModal';
 import OrderStatusModal from '@/components/OrderStatusModal';
@@ -457,13 +457,13 @@ const fetchOrders = async () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'processing':
-        return <Package className="h-4 w-4 text-blue-500" />;
+        return <PackageSearch className="h-4 w-4 text-blue-500" />;
       case 'shipped':
         return <Truck className="h-4 w-4 text-orange-500" />;
       case 'delivered':
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CircleCheckBig className="h-4 w-4 text-green-500" />;
       default:
-        return <CheckCircle className="h-4 w-4 text-muted-foreground" />;
+        return <CircleCheckBig className="h-4 w-4 text-muted-foreground" />;
     }
   };
 

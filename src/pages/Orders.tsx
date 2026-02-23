@@ -6,7 +6,7 @@ import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, Package, Truck, CheckCircle, ExternalLink, ArrowLeft, Download, FileText, FileIcon } from 'lucide-react';
+import { Star, PackageSearch, Truck, CircleCheckBig, SquareArrowOutUpRight, ChevronLeft, ArrowDownToLine, FileText, FileIcon } from 'lucide-react';
 import ReviewModal from '@/components/ReviewModal';
 import SellerProfileModal from '@/components/SellerProfileModal';
 import { EscrowStatus } from '@/components/EscrowStatus';
@@ -303,13 +303,13 @@ const Orders: React.FC = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'processing':
-        return <Package className="h-4 w-4 text-blue-500" />;
+        return <PackageSearch className="h-4 w-4 text-blue-500" />;
       case 'shipped':
         return <Truck className="h-4 w-4 text-orange-500" />;
       case 'delivered':
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CircleCheckBig className="h-4 w-4 text-green-500" />;
       default:
-        return <CheckCircle className="h-4 w-4 text-muted-foreground" />;
+        return <CircleCheckBig className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -372,7 +372,7 @@ const Orders: React.FC = () => {
             onClick={() => navigate('/marketplace')}
             className="flex items-center gap-2"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Zurück zum Marktplatz</span>
             <span className="sm:hidden">Zurück</span>
           </Button>
@@ -426,7 +426,7 @@ const Orders: React.FC = () => {
                                 rel="noopener noreferrer"
                                 className="flex items-center gap-1"
                               >
-                                <ExternalLink className="h-3 w-3" />
+                                <SquareArrowOutUpRight className="h-3 w-3" />
                                 Verfolgen
                               </a>
                             </Button>

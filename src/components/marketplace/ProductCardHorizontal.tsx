@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Package } from 'lucide-react';
+import { PackageOpen } from 'lucide-react';
 import { BitcoinIcon, LitecoinIcon } from '@/components/ui/crypto-icons';
 import { Product } from '@/types/Product';
 import { cn } from '@/lib/utils';

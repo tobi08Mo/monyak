@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Shield } from "lucide-react";
+import { ClipboardCopy, ShieldHalf } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 

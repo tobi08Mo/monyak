@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, Percent } from "lucide-react";
+import { Plus, Eraser, Percent } from "lucide-react";
 
 interface BulkDiscountManagerProps {
   productId: string;
@@ -212,7 +212,7 @@ export function BulkDiscountManager({ productId, productTitle }: BulkDiscountMan
                   onClick={() => removeDiscount(discount.id)}
                   disabled={loading}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Eraser className="h-4 w-4" />
                 </Button>
               </div>
             ))}

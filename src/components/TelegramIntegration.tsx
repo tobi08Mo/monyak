@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Share2, Send, MessageCircle, Bot, ExternalLink, Copy } from "lucide-react";
+import { Forward, Send, MessageSquareText, Bot, SquareArrowOutUpRight, ClipboardCopy } from "lucide-react";
 interface TelegramIntegrationProps {
   productId?: string;
   productTitle?: string;
@@ -102,7 +102,7 @@ export function TelegramIntegration({
         
 
         {orderId && <Button variant="outline" size="sm" onClick={notifyOrderUpdate} className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4" />
+            <MessageSquareText className="h-4 w-4" />
             Notify Order
           </Button>}
       </div>

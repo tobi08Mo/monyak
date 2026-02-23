@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Search, X, Package, Download } from 'lucide-react';
+import { Search, X, PackageOpen, ArrowDownToLine } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -180,9 +180,9 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       {product.product_type === 'digital' ? (
-                        <Download className="h-4 w-4 text-muted-foreground/50" />
+                         <ArrowDownToLine className="h-4 w-4 text-muted-foreground/50" />
                       ) : (
-                        <Package className="h-4 w-4 text-muted-foreground/50" />
+                        <PackageOpen className="h-4 w-4 text-muted-foreground/50" />
                       )}
                     </div>
                   )}
@@ -201,9 +201,9 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
                 {/* Product Type Badge */}
                 <div className="flex-shrink-0">
                   {product.product_type === 'digital' ? (
-                    <Download className="h-4 w-4 text-primary" />
+                     <ArrowDownToLine className="h-4 w-4 text-primary" />
                   ) : (
-                    <Package className="h-4 w-4 text-muted-foreground" />
+                    <PackageOpen className="h-4 w-4 text-muted-foreground" />
                   )}
                 </div>
               </button>

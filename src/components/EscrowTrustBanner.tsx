@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Shield, Lock, CheckCircle, Clock, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { ShieldHalf, LockKeyhole, CircleCheckBig, Hourglass, Info, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,21 +17,21 @@ export const EscrowTrustBanner: React.FC = () => {
       sessionStorage.removeItem('escrow-banner-dismissed');
       setDismissed(false);
     }} className="mb-4 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-        <Shield className="h-4 w-4 text-green-500" />
+        <ShieldHalf className="h-4 w-4 text-green-500" />
         <span>Escrow-Schutz Info anzeigen</span>
       </button>;
   }
   return <Card className="mb-6 border-green-500/30 bg-gradient-to-r from-green-500/5 via-emerald-500/5 to-teal-500/5 overflow-hidden relative">
       {/* Animated shield background */}
       <div className="absolute top-0 right-0 w-32 h-32 opacity-5">
-        <Shield className="w-full h-full text-green-500" />
+        <ShieldHalf className="w-full h-full text-green-500" />
       </div>
 
       <CardContent className="p-4 md:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 flex-1">
             <div className="p-2 md:p-3 rounded-full bg-green-500/10 border border-green-500/20 flex-shrink-0">
-              <Shield className="h-5 w-5 md:h-6 md:w-6 text-green-500" />
+              <ShieldHalf className="h-5 w-5 md:h-6 md:w-6 text-green-500" />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -54,7 +54,7 @@ export const EscrowTrustBanner: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-background/50 border border-border">
                     <div className="p-1.5 rounded-full bg-blue-500/10">
-                      <Lock className="h-4 w-4 text-blue-500" />
+                      <LockKeyhole className="h-4 w-4 text-blue-500" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">1. Geld gesichert</p>
@@ -66,7 +66,7 @@ export const EscrowTrustBanner: React.FC = () => {
 
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-background/50 border border-border">
                     <div className="p-1.5 rounded-full bg-orange-500/10">
-                      <Clock className="h-4 w-4 text-orange-500" />
+                      <Hourglass className="h-4 w-4 text-orange-500" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">2. Lieferung prüfen</p>
@@ -78,7 +78,7 @@ export const EscrowTrustBanner: React.FC = () => {
 
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-background/50 border border-border">
                     <div className="p-1.5 rounded-full bg-green-500/10">
-                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <CircleCheckBig className="h-4 w-4 text-green-500" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">3. Bestätigung</p>

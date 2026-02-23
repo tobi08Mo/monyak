@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, ShoppingCart } from 'lucide-react';
+import { Star, ShoppingBag } from 'lucide-react';
 
 import { useCryptoPrices } from '@/hooks/useCryptoPrices';
 import { useToast } from '@/hooks/use-toast';
@@ -66,7 +66,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </>
         ) : (
           <div className="w-full h-full bg-muted flex items-center justify-center">
-            <ShoppingCart className="h-10 w-10 text-muted-foreground/30" />
+            <ShoppingBag className="h-10 w-10 text-muted-foreground/30" />
           </div>
         )}
 
