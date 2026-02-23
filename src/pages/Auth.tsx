@@ -56,7 +56,10 @@ const Auth = () => {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
-        <span className="font-bold text-foreground text-lg">Oracle Market</span>
+        <div className="flex items-center gap-2">
+          <img src={medusaLogo} alt="Oracle Market" width={28} height={28} />
+          <span className="font-bold text-foreground text-lg">Oracle Market</span>
+        </div>
         <LanguageToggle variant="icon" />
       </div>
 
