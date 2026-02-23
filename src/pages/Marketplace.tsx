@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { LogOut, Wallet, Settings, Users, Menu, ShoppingBag, MessageCircle, Package, Download, Flag, MessagesSquare, Loader2, Search } from 'lucide-react';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
 import ProductModal from '@/components/ProductModal';
 import ShoppingCart from '@/components/ShoppingCart';
 import SellerProfileModal from '@/components/SellerProfileModal';
@@ -32,6 +33,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { Input } from '@/components/ui/input';
 
 import { Product } from '@/types/Product';
+import { cn } from '@/lib/utils';
 
 const Marketplace = () => {
   const { user, profile, loading, signOut } = useAuth();
@@ -79,6 +81,8 @@ const Marketplace = () => {
   const [selectedChatProduct, setSelectedChatProduct] = useState<Product | null>(null);
   const [conversationsModalOpen, setConversationsModalOpen] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
+  const mobileSearchRef = React.useRef<HTMLInputElement>(null);
   
   // New orders notification for sellers
   const [newOrdersCount, setNewOrdersCount] = useState(0);
@@ -615,7 +619,7 @@ const Marketplace = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={cn("min-h-screen bg-background", isMobile && "pb-16")}>
       {/* Header */}
       <header className="border-b border-border bg-card sticky top-0 z-50">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
@@ -625,108 +629,114 @@ const Marketplace = () => {
             <div className="flex items-center gap-2">
               <LanguageToggle variant="icon" />
               
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setCartOpen(true)}
-                className="relative shrink-0 h-9 border-border/50"
-              >
-                <ShoppingBag className="h-4 w-4 mr-1" />
-                <span>{getCartItemCount()}</span>
-              </Button>
+              {/* Cart button - desktop only, mobile uses bottom nav */}
+              {!isMobile && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setCartOpen(true)}
+                  className="relative shrink-0 h-9 border-border/50"
+                >
+                  <ShoppingBag className="h-4 w-4 mr-1" />
+                  <span>{getCartItemCount()}</span>
+                </Button>
+              )}
               
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-9 px-2 gap-2">
-                    {profile?.profile_picture_url ? (
-                      <img 
-                        src={profile.profile_picture_url} 
-                        alt="" 
-                        className="h-6 w-6 rounded-full object-cover ring-1 ring-border/50"
-                      />
-                    ) : (
-                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
-                        {profile?.username?.charAt(0).toUpperCase() || '?'}
-                      </div>
-                    )}
-                    <Menu className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem className="text-xs text-muted-foreground" disabled>
-                    {profile?.username}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/settings')}>
-                    <Settings className="h-4 w-4 mr-2" />
-                    {t('nav.settings')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => {
-                      if (user) {
-                        localStorage.setItem(`lastSeenReports_${user.id}`, new Date().toISOString());
-                        setNewReportMessagesCount(0);
-                      }
-                      navigate('/reports');
-                    }} 
-                    className="relative"
-                  >
-                    <Flag className="h-4 w-4 mr-2" />
-                    {t('nav.reports')}
-                    {newReportMessagesCount > 0 && (
-                      <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                        {newReportMessagesCount}
-                      </Badge>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => {
-                      if (user) {
-                        localStorage.setItem(`lastSeenOrders_${user.id}`, new Date().toISOString());
-                        setOrderUpdatesCount(0);
-                      }
-                      navigate('/orders');
-                    }} 
-                    className="relative"
-                  >
-                    <ShoppingBag className="h-4 w-4 mr-2" />
-                    {t('nav.orders')}
-                    {orderUpdatesCount > 0 && (
-                      <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                        {orderUpdatesCount}
-                      </Badge>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/wallet')}>
-                    <Wallet className="h-4 w-4 mr-2" />
-                    {t('nav.wallet')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setConversationsModalOpen(true)}>
-                    <MessageCircle className="h-4 w-4 mr-2" />
-                    {t('nav.messages')}
-                  </DropdownMenuItem>
-                  {isModeratorOrAdmin && (
-                    <DropdownMenuItem onClick={() => navigate('/admin')}>
-                      <Settings className="h-4 w-4 mr-2" />
-                      {profile?.role === 'admin' ? t('nav.admin') : t('nav.moderator')}
+              {/* Menu dropdown - desktop only */}
+              {!isMobile && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-9 px-2 gap-2">
+                      {profile?.profile_picture_url ? (
+                        <img 
+                          src={profile.profile_picture_url} 
+                          alt="" 
+                          className="h-6 w-6 rounded-full object-cover ring-1 ring-border/50"
+                        />
+                      ) : (
+                        <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
+                          {profile?.username?.charAt(0).toUpperCase() || '?'}
+                        </div>
+                      )}
+                      <Menu className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem className="text-xs text-muted-foreground" disabled>
+                      {profile?.username}
                     </DropdownMenuItem>
-                  )}
-                  {(profile?.role === 'seller' || profile?.role === 'admin') && (
-                    <DropdownMenuItem onClick={() => navigate('/seller')} className="relative">
-                      <Users className="h-4 w-4 mr-2" />
-                      {t('nav.seller')}
-                      {newOrdersCount > 0 && (
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      <Settings className="h-4 w-4 mr-2" />
+                      {t('nav.settings')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => {
+                        if (user) {
+                          localStorage.setItem(`lastSeenReports_${user.id}`, new Date().toISOString());
+                          setNewReportMessagesCount(0);
+                        }
+                        navigate('/reports');
+                      }} 
+                      className="relative"
+                    >
+                      <Flag className="h-4 w-4 mr-2" />
+                      {t('nav.reports')}
+                      {newReportMessagesCount > 0 && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                          {newOrdersCount}
+                          {newReportMessagesCount}
                         </Badge>
                       )}
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
-                    <LogOut className="h-4 w-4 mr-2" />
-                    {t('nav.logout')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <DropdownMenuItem 
+                      onClick={() => {
+                        if (user) {
+                          localStorage.setItem(`lastSeenOrders_${user.id}`, new Date().toISOString());
+                          setOrderUpdatesCount(0);
+                        }
+                        navigate('/orders');
+                      }} 
+                      className="relative"
+                    >
+                      <ShoppingBag className="h-4 w-4 mr-2" />
+                      {t('nav.orders')}
+                      {orderUpdatesCount > 0 && (
+                        <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
+                          {orderUpdatesCount}
+                        </Badge>
+                      )}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/wallet')}>
+                      <Wallet className="h-4 w-4 mr-2" />
+                      {t('nav.wallet')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setConversationsModalOpen(true)}>
+                      <MessageCircle className="h-4 w-4 mr-2" />
+                      {t('nav.messages')}
+                    </DropdownMenuItem>
+                    {isModeratorOrAdmin && (
+                      <DropdownMenuItem onClick={() => navigate('/admin')}>
+                        <Settings className="h-4 w-4 mr-2" />
+                        {profile?.role === 'admin' ? t('nav.admin') : t('nav.moderator')}
+                      </DropdownMenuItem>
+                    )}
+                    {(profile?.role === 'seller' || profile?.role === 'admin') && (
+                      <DropdownMenuItem onClick={() => navigate('/seller')} className="relative">
+                        <Users className="h-4 w-4 mr-2" />
+                        {t('nav.seller')}
+                        {newOrdersCount > 0 && (
+                          <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
+                            {newOrdersCount}
+                          </Badge>
+                        )}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+                      <LogOut className="h-4 w-4 mr-2" />
+                      {t('nav.logout')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
         </div>
@@ -785,6 +795,7 @@ const Marketplace = () => {
                 />
                 <div className="relative flex-1">
                   <Input
+                    ref={mobileSearchRef}
                     type="text"
                     placeholder="Suchen..."
                     value={searchTerm}
@@ -910,6 +921,18 @@ const Marketplace = () => {
         open={conversationsModalOpen}
         onOpenChange={setConversationsModalOpen}
         onSelectConversation={(conv) => setSelectedConversation(conv)}
+      />
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav
+        onSearchClick={() => {
+          mobileSearchRef.current?.focus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onMessagesClick={() => setConversationsModalOpen(true)}
+        onCartClick={() => setCartOpen(true)}
+        unreadMessages={0}
+        orderUpdates={orderUpdatesCount}
       />
     </div>
   );
