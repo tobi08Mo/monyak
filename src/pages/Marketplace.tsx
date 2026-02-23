@@ -609,7 +609,7 @@ const Marketplace = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Laden...</p>
+        <p className="text-muted-foreground">{t('auth.loading')}</p>
       </div>
     );
   }
@@ -750,15 +750,15 @@ const Marketplace = () => {
             <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border/50">
               <TabsTrigger value="physical" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <PackageOpen className="h-3.5 w-3.5" />
-                <span>Products</span>
+                <span>{t('marketplace.products')}</span>
               </TabsTrigger>
               <TabsTrigger value="digital" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <ArrowDownToLine className="h-3.5 w-3.5" />
-                <span>Digital</span>
+                <span>{t('marketplace.digital')}</span>
               </TabsTrigger>
               <TabsTrigger value="forum" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <MessagesSquare className="h-3.5 w-3.5" />
-                <span>Forum</span>
+                <span>{t('marketplace.forum')}</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -797,7 +797,7 @@ const Marketplace = () => {
                   <Input
                     ref={mobileSearchRef}
                     type="text"
-                    placeholder="Suchen..."
+                    placeholder={t('marketplace.search')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="h-9 bg-card border-border pl-3 pr-10"
@@ -848,7 +848,7 @@ const Marketplace = () => {
                       {loadingMore && (
                         <div className="flex items-center gap-2 text-muted-foreground">
                           <Loader2 className="h-5 w-5 animate-spin" />
-                          <span className="text-sm">Loading more...</span>
+                          <span className="text-sm">{t('marketplace.loadingMore')}</span>
                         </div>
                       )}
                     </div>
@@ -857,7 +857,7 @@ const Marketplace = () => {
                   {!hasMore && displayedProducts.length > 0 && (
                     <div className="text-center py-6">
                       <p className="text-sm text-muted-foreground">
-                        {displayedProducts.length} of {filteredProducts.length} products shown
+                        {t('marketplace.productsShown').replace('{shown}', String(displayedProducts.length)).replace('{total}', String(filteredProducts.length))}
                       </p>
                     </div>
                   )}
@@ -870,8 +870,8 @@ const Marketplace = () => {
                     <PackageOpen className="h-8 w-8 text-muted-foreground/40" />
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-foreground font-medium">Keine Produkte gefunden</p>
-                    <p className="text-sm text-muted-foreground/70">Versuche einen anderen Suchbegriff oder wähle eine andere Kategorie.</p>
+                    <p className="text-foreground font-medium">{t('marketplace.noProducts')}</p>
+                    <p className="text-sm text-muted-foreground/70">{t('marketplace.noProductsHint')}</p>
                   </div>
                 </div>
               )}
