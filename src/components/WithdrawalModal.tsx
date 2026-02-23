@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, TriangleAlert, CircleCheck, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useCryptoPrices } from '@/hooks/useCryptoPrices';
 import { useToast } from '@/hooks/use-toast';
@@ -45,6 +46,7 @@ interface PoolLiquidity {
 
 export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSuccess }: WithdrawalModalProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { btcPrice, ltcPrice } = useCryptoPrices();
   const { toast } = useToast();
 
@@ -70,16 +72,12 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
   const fetchPoolLiquidity = async () => {
     setPoolLiquidity(prev => ({ ...prev, loading: true }));
     try {
-      // With Plisio custodial model, we fetch balance from Plisio API via edge function
-      // For now, we'll use the database balance as primary source
-      // Plisio manages all funds, so pool liquidity check is less critical
       const { data: poolAddresses, error: poolError } = await supabase
         .from('admin_fee_addresses')
         .select('currency, address, balance');
       
       if (poolError) {
         console.error('Error fetching pool addresses:', poolError);
-        // With Plisio custodial, set high default - Plisio manages liquidity
         setPoolLiquidity({ btc: 10, ltc: 100, loading: false });
         return;
       }
@@ -87,15 +85,12 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       const btcPool = poolAddresses?.find(a => a.currency === 'BTC');
       const ltcPool = poolAddresses?.find(a => a.currency === 'LTC');
 
-      // Use database balance - Plisio manages actual funds
-      // If no pool data, assume Plisio has sufficient liquidity
       let btcBalance = btcPool?.balance ?? 10;
       let ltcBalance = ltcPool?.balance ?? 100;
 
       setPoolLiquidity({ btc: btcBalance, ltc: ltcBalance, loading: false });
     } catch (error) {
       console.error('Error fetching pool liquidity:', error);
-      // Default to reasonable values - Plisio will reject if insufficient
       setPoolLiquidity({ btc: 10, ltc: 100, loading: false });
     }
   };
@@ -115,8 +110,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     } catch (error) {
       console.error('Error fetching balance:', error);
       toast({
-        title: "Fehler",
-        description: "Wallet-Guthaben konnte nicht geladen werden",
+        title: t('action.error'),
+        description: t('withdrawal.errorLoadBalance'),
         variant: "destructive",
       });
     }
@@ -139,14 +134,12 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     if (!user) return;
 
     try {
-      // Get security settings
       const { data: securityData, error: securityError } = await supabase
         .from('wallet_security')
         .select('*')
         .eq('user_id', user.id)
         .single();
 
-      // Get spent amounts
       const { data: spentData, error: spentError } = await supabase
         .from('withdrawal_requests')
         .select('amount_eur, created_at')
@@ -189,16 +182,12 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
     if (!amountEur || !fee || !cryptoPrice) return null;
 
-    // Fees: base + percentage (percentage_fee is decimal, e.g. 0.01 = 1%) + network fee (crypto -> EUR)
     const percentageFeeEur = amountEur * fee.percentage_fee;
     const networkFeeEur = fee.network_fee_crypto * cryptoPrice;
     const totalFeeEur = fee.base_fee_eur + percentageFeeEur + networkFeeEur;
     const netAmountEur = amountEur - totalFeeEur;
 
     const cryptoAmountNet = netAmountEur / cryptoPrice;
-
-    // IMPORTANT: Backend deducts the GROSS amount from the user's crypto balance
-    // (amountEur / cryptoPrice). Fees reduce what the user receives.
     const cryptoRequiredGross = amountEur / cryptoPrice;
 
     return {
@@ -210,9 +199,6 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     };
   };
 
-  // Calculate max withdrawal based on balance, limits, and pool liquidity
-  // IMPORTANT: Backend requires the user's balance to cover the GROSS EUR amount.
-  // We apply a 1% buffer to account for price fluctuations between UI and backend.
   const getMaxWithdrawal = () => {
     if (!balance || !limits || !fees.length) return 0;
 
@@ -223,11 +209,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     if (!cryptoPrice) return 0;
 
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
-
-    // Max gross EUR based on user's crypto balance (with 1% buffer for price fluctuation)
     const maxGrossFromBalance = currentBalance * cryptoPrice * 0.99;
 
-    // Pool liquidity limit (pool must cover NET payout + network fee); keep 5% safety buffer
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
     const poolBalanceSafe = currentPoolBalance !== null ? currentPoolBalance * 0.95 : Infinity;
     const poolNetEurMax = poolBalanceSafe !== Infinity ? poolBalanceSafe * cryptoPrice : Infinity;
@@ -237,7 +220,6 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       ? (poolNetEurMax + fee.base_fee_eur + networkFeeEur) / (1 - fee.percentage_fee)
       : Infinity;
 
-    // Daily/monthly remaining are gross amounts
     const dailyRemaining = limits.withdrawal_limit_daily_eur - limits.daily_spent;
     const monthlyRemaining = limits.withdrawal_limit_monthly_eur - limits.monthly_spent;
 
@@ -246,7 +228,6 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
 
     if (result < fee.min_amount_eur) return 0;
 
-    // Ensure net > 0 after all fees
     const totalFeeEur = fee.base_fee_eur + result * fee.percentage_fee + networkFeeEur;
     const netEur = result - totalFeeEur;
     if (netEur <= 0) return 0;
@@ -267,54 +248,49 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     const fee = getCurrentFee();
 
     if (!amountEur || !calculation || !fee || !balance || !limits) {
-      return { valid: false, error: 'Fehlende Daten' };
+      return { valid: false, error: t('withdrawal.missingData') };
     }
 
     if (amountEur < fee.min_amount_eur) {
-      return { valid: false, error: `Mindestbetrag ist ${fee.min_amount_eur} EUR` };
+      return { valid: false, error: t('withdrawal.minAmount').replace('{min}', String(fee.min_amount_eur)) };
     }
 
     if (calculation.netAmountEur <= 0) {
-      return { valid: false, error: 'Betrag nach Gebühren zu gering' };
+      return { valid: false, error: t('withdrawal.amountTooLow') };
     }
 
-    // IMPORTANT: Backend deducts the GROSS crypto amount from the user's balance
     const currentBalance = selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc;
     if (currentBalance < calculation.cryptoRequiredGross) {
-      return { valid: false, error: 'Unzureichendes Guthaben' };
+      return { valid: false, error: t('withdrawal.insufficientBalance') };
     }
 
     if (limits.daily_spent + amountEur > limits.withdrawal_limit_daily_eur) {
-      return { valid: false, error: 'Tägliches Auszahlungslimit überschritten' };
+      return { valid: false, error: t('withdrawal.dailyLimit') };
     }
 
     if (limits.monthly_spent + amountEur > limits.withdrawal_limit_monthly_eur) {
-      return { valid: false, error: 'Monatliches Auszahlungslimit überschritten' };
+      return { valid: false, error: t('withdrawal.monthlyLimit') };
     }
 
-    // Basic address validation (allow wider range; exact validation is enforced again server-side)
     if (selectedCrypto === 'BTC') {
-      // Legacy (1...), SegWit (3...), Native SegWit (bc1...)
       const btcRegex = /^(1[a-km-zA-HJ-NP-Z1-9]{25,34}|3[a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-z0-9]{25,90})$/;
       if (!btcRegex.test(destinationAddress)) {
-        return { valid: false, error: 'Ungültige Bitcoin-Adresse' };
+        return { valid: false, error: t('withdrawal.invalidBtcAddress') };
       }
     } else {
-      // Legacy (L...), M-addresses, Native SegWit (ltc1...)
       const ltcRegex = /^(L[a-km-zA-HJ-NP-Z1-9]{26,33}|M[a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-z0-9]{25,90})$/;
       if (!ltcRegex.test(destinationAddress)) {
-        return { valid: false, error: 'Ungültige Litecoin-Adresse' };
+        return { valid: false, error: t('withdrawal.invalidLtcAddress') };
       }
     }
 
-    // Check pool liquidity (pool needs to cover NET payout + network fee)
     const currentPoolBalance = selectedCrypto === 'BTC' ? poolLiquidity.btc : poolLiquidity.ltc;
     const requiredPoolCrypto = calculation.cryptoAmountNet + fee.network_fee_crypto;
 
     if (currentPoolBalance !== null && currentPoolBalance < requiredPoolCrypto) {
       return {
         valid: false,
-        error: `Unzureichende Pool-Liquidität. Der ${selectedCrypto}-Pool hat aktuell nur ${currentPoolBalance.toFixed(8)} ${selectedCrypto} verfügbar.`
+        error: t('withdrawal.insufficientPool').replace('{crypto}', selectedCrypto).replace('{amount}', currentPoolBalance.toFixed(8))
       };
     }
 
@@ -327,7 +303,7 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     const validation = validateWithdrawal();
     if (!validation.valid) {
       toast({
-        title: "Ungültige Auszahlung",
+        title: t('withdrawal.invalid'),
         description: validation.error,
         variant: "destructive",
       });
@@ -337,7 +313,6 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     setLoading(true);
 
     try {
-      // Use Plisio-based withdrawal function
       const { data, error } = await supabase.functions.invoke('process-plisio-withdrawal', {
         body: {
           amountEur: parseFloat(amount),
@@ -354,8 +329,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
       setDestinationAddress('');
       
       toast({
-        title: "Auszahlung erfolgreich",
-        description: `${data.amountCrypto?.toFixed(8)} ${selectedCrypto} wurde gesendet. TX: ${data.txHash?.slice(0, 16)}...`,
+        title: t('withdrawal.success'),
+        description: `${data.amountCrypto?.toFixed(8)} ${selectedCrypto} TX: ${data.txHash?.slice(0, 16)}...`,
       });
 
       if (onWithdrawalSuccess) {
@@ -365,11 +340,8 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     } catch (error: any) {
       console.error('Withdrawal error:', error);
 
-      // Parse error message for better UX
-      let errorMessage = error?.message || "Auszahlung konnte nicht verarbeitet werden";
+      let errorMessage = error?.message || t('withdrawal.errorProcess');
 
-      // Supabase sometimes wraps function errors like:
-      // "Edge function returned 400: Error, {\"success\":false,\"error\":\"...\"}"
       if (typeof errorMessage === 'string') {
         const match = errorMessage.match(/\{[\s\S]*\}$/);
         if (match) {
@@ -382,11 +354,10 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
         }
       }
 
-      // Refresh pool liquidity on any error
       fetchPoolLiquidity();
 
       toast({
-        title: "Auszahlung fehlgeschlagen",
+        title: t('withdrawal.error'),
         description: errorMessage,
         variant: "destructive",
       });
@@ -412,13 +383,14 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
   const fee = getCurrentFee();
 
   if (withdrawalResult) {
+    const timeText = selectedCrypto === 'BTC' ? t('withdrawal.timeBtc') : t('withdrawal.timeLtc');
     return (
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CircleCheck className="h-5 w-5 text-green-500" />
-              Auszahlung eingeleitet
+              {t('withdrawal.initiated')}
             </DialogTitle>
           </DialogHeader>
           
@@ -426,31 +398,34 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
             <Alert>
               <TriangleAlert className="h-4 w-4" />
               <AlertDescription>
-                Deine Auszahlung wird verarbeitet. Du erhältst {withdrawalResult.estimated_crypto_amount?.toFixed(8)} {selectedCrypto} an die Zieladresse innerhalb von {selectedCrypto === 'BTC' ? '1-3 Stunden' : selectedCrypto === 'LTC' ? '15-45 Minuten' : '30-60 Minuten'} je nach Netzwerkauslastung.
+                {t('withdrawal.processingNote')
+                  .replace('{amount}', withdrawalResult.estimated_crypto_amount?.toFixed(8) || '')
+                  .replace('{crypto}', selectedCrypto)
+                  .replace('{time}', timeText)}
               </AlertDescription>
             </Alert>
 
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span>Auszahlungs-ID:</span>
+                <span>{t('withdrawal.withdrawalId')}</span>
                 <span className="font-mono">{withdrawalResult.withdrawal_id?.slice(0, 8)}...</span>
               </div>
               <div className="flex justify-between">
-                <span>Betrag:</span>
+                <span>{t('withdrawal.amount')}</span>
                 <span>{amount} EUR</span>
               </div>
               <div className="flex justify-between">
-                <span>Gebühren:</span>
+                <span>{t('withdrawal.feeAmount')}</span>
                 <span>{withdrawalResult.fee_eur?.toFixed(2)} EUR</span>
               </div>
               <div className="flex justify-between">
-                <span>Nettobetrag:</span>
+                <span>{t('withdrawal.netAmount')}</span>
                 <span>{withdrawalResult.net_amount_eur?.toFixed(2)} EUR</span>
               </div>
             </div>
 
             <Button onClick={handleClose} className="w-full">
-              Schließen
+              {t('withdrawal.close')}
             </Button>
           </div>
         </DialogContent>
@@ -462,14 +437,13 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Kryptowährung auszahlen</DialogTitle>
+          <DialogTitle>{t('withdrawal.title')}</DialogTitle>
           <DialogDescription>
-            Auszahlung auf externe Wallet
+            {t('withdrawal.subtitle')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Currency Selection - Compact */}
           <div className="flex gap-2">
             <Button
               type="button"
@@ -489,36 +463,34 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
             </Button>
           </div>
 
-          {/* Balance & Max Amount Info */}
           <div className="p-3 bg-muted rounded-lg space-y-2">
             <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Dein {selectedCrypto} Guthaben:</span>
+              <span className="text-sm font-medium">{t('withdrawal.yourBalance').replace('{crypto}', selectedCrypto)}</span>
               <span className="font-mono text-sm font-bold">
                 {balance ? (selectedCrypto === 'BTC' ? balance.balance_btc.toFixed(8) : balance.balance_ltc.toFixed(8)) : '0'} {selectedCrypto}
               </span>
             </div>
             {(btcPrice || ltcPrice) && balance && (
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">EUR-Wert:</span>
+                <span className="text-sm text-muted-foreground">{t('withdrawal.eurValue')}</span>
                 <span className="text-sm text-primary">
                   ≈ €{((selectedCrypto === 'BTC' ? balance.balance_btc : balance.balance_ltc) * (selectedCrypto === 'BTC' ? btcPrice! : ltcPrice!)).toFixed(2)}
                 </span>
               </div>
             )}
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Max. auszahlbar:</span>
+              <span className="text-sm text-muted-foreground">{t('withdrawal.maxWithdrawable')}</span>
               <span className="font-semibold text-primary">{getMaxWithdrawal().toFixed(2)} EUR</span>
             </div>
           </div>
 
-          {/* Amount Input with Max Button */}
           <div className="space-y-2">
-            <Label htmlFor="amount">Betrag (EUR)</Label>
+            <Label htmlFor="amount">{t('withdrawal.amountEur')}</Label>
             <div className="flex gap-2">
               <Input
                 id="amount"
                 type="number"
-                placeholder="Betrag in EUR"
+                placeholder={t('withdrawal.amountPlaceholder')}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 min={fee?.min_amount_eur || 0}
@@ -538,38 +510,35 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
             </div>
             {fee && (
               <p className="text-xs text-muted-foreground">
-                Minimum: {fee.min_amount_eur} EUR
+                {t('withdrawal.minimum').replace('{min}', String(fee.min_amount_eur))}
               </p>
             )}
           </div>
 
-          {/* Destination Address */}
           <div className="space-y-2">
-            <Label htmlFor="address">{selectedCrypto}-Adresse</Label>
+            <Label htmlFor="address">{t('withdrawal.addressLabel').replace('{crypto}', selectedCrypto)}</Label>
             <Input
               id="address"
-              placeholder={`${selectedCrypto}-Adresse eingeben`}
+              placeholder={t('withdrawal.addressPlaceholder').replace('{crypto}', selectedCrypto)}
               value={destinationAddress}
               onChange={(e) => setDestinationAddress(e.target.value)}
               className="font-mono text-sm"
             />
           </div>
 
-          {/* Fee Summary - Compact */}
           {calculation && fee && (
             <div className="p-3 bg-muted rounded-lg space-y-2 text-sm">
               <div className="flex justify-between">
-                <span>Gebühren:</span>
+                <span>{t('withdrawal.fees')}</span>
                 <span>{calculation.totalFeeEur.toFixed(2)} EUR</span>
               </div>
               <div className="flex justify-between font-semibold text-base">
-                <span>Du erhältst:</span>
+                <span>{t('withdrawal.youReceive')}</span>
                 <span className="text-primary">≈ {calculation.cryptoAmountNet.toFixed(8)} {selectedCrypto}</span>
               </div>
             </div>
           )}
 
-          {/* Error Display */}
           {!validation.valid && amount && destinationAddress && (
             <Alert variant="destructive">
               <TriangleAlert className="h-4 w-4" />
@@ -577,10 +546,9 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
             </Alert>
           )}
 
-          {/* Action Buttons */}
           <div className="flex gap-3">
             <Button variant="outline" onClick={handleClose} className="flex-1">
-              Abbrechen
+              {t('withdrawal.cancel')}
             </Button>
             <Button 
               onClick={handleWithdrawal}
@@ -588,7 +556,7 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
               className="flex-1"
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Auszahlen
+              {t('withdrawal.submit')}
             </Button>
           </div>
         </div>

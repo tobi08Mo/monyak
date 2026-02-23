@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { RotateCw, Coins } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useCryptoPrices } from "@/hooks/useCryptoPrices";
 import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
@@ -18,6 +19,7 @@ interface WalletBalance {
 export function WalletBalance() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [balance, setBalance] = useState<WalletBalance | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -38,7 +40,6 @@ export function WalletBalance() {
       if (data) {
         setBalance(data);
       } else {
-        // Create initial balance if it doesn't exist
         const { data: newBalance, error: insertError } = await supabase
           .from('wallet_balances')
           .insert({
@@ -57,12 +58,12 @@ export function WalletBalance() {
     } catch (error) {
       console.error('Error fetching balance:', error);
       toast({
-        title: "Fehler",
-        description: "Wallet-Guthaben konnte nicht abgerufen werden",
+        title: t('action.error'),
+        description: t('wallet.errorFetchBalance'),
         variant: "destructive",
       });
     }
-  }, [toast, user]);
+  }, [toast, user, t]);
 
   const refreshPayments = async () => {
     if (!user) return;
@@ -82,14 +83,14 @@ export function WalletBalance() {
       await fetchBalance();
 
       toast({
-        title: "Aktualisiert",
-        description: "Auf neue Zahlungen geprüft.",
+        title: t('wallet.refreshed'),
+        description: t('wallet.checkedPayments'),
       });
     } catch (error) {
       console.error('Error refreshing payments:', error);
       toast({
-        title: "Fehler",
-        description: "Zahlungen konnten nicht aktualisiert werden",
+        title: t('action.error'),
+        description: t('wallet.errorRefresh'),
         variant: "destructive",
       });
     } finally {
@@ -131,7 +132,6 @@ export function WalletBalance() {
     setLoading(false);
   }, [balance]);
 
-  // Memoize EUR calculations to prevent unnecessary re-renders
   const totalEurValue = useMemo(() => 
     (balance?.balance_btc || 0) * (btcPrice || 0) + 
     (balance?.balance_ltc || 0) * (ltcPrice || 0),
@@ -158,13 +158,13 @@ export function WalletBalance() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Coins className="h-5 w-5" />
-            Wallet-Guthaben
+            {t('wallet.walletBalance')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
             <RotateCw className="h-6 w-6 animate-spin mx-auto mb-2" />
-            <p className="text-muted-foreground">Guthaben wird geladen...</p>
+            <p className="text-muted-foreground">{t('wallet.loadingBalance')}</p>
           </div>
         </CardContent>
       </Card>
@@ -177,7 +177,7 @@ export function WalletBalance() {
         <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2">
             <Coins className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-            <span className="text-base sm:text-lg">Wallet-Guthaben</span>
+            <span className="text-base sm:text-lg">{t('wallet.walletBalance')}</span>
           </div>
           <Button
             variant="outline"
@@ -187,19 +187,19 @@ export function WalletBalance() {
             className="flex items-center justify-center gap-2 h-9 text-xs sm:text-sm self-stretch sm:self-auto"
           >
             <RotateCw className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? 'Prüfe...' : 'Aktualisieren'}
+            {refreshing ? t('wallet.checking') : t('wallet.refresh')}
           </Button>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 sm:space-y-6 px-3 sm:px-6 pb-4 sm:pb-6">
         {/* Total Value Display */}
         <div className="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 p-4 rounded-xl text-center">
-          <p className="text-sm text-muted-foreground mb-1">Gesamtwert</p>
+          <p className="text-sm text-muted-foreground mb-1">{t('wallet.totalValue')}</p>
           <p className="text-2xl sm:text-3xl font-bold text-primary">
             ≈ €{totalEurValue.toFixed(2)}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Basierend auf aktuellen Kursen
+            {t('wallet.basedOnRates')}
           </p>
         </div>
 
@@ -226,7 +226,7 @@ export function WalletBalance() {
                 </div>
               )}
               <div className="text-[10px] sm:text-xs text-muted-foreground pt-1">
-                Echtes Krypto-Guthaben
+                {t('wallet.realCrypto')}
               </div>
             </div>
           </div>
@@ -252,7 +252,7 @@ export function WalletBalance() {
                 </div>
               )}
               <div className="text-[10px] sm:text-xs text-muted-foreground pt-1">
-                Echtes Krypto-Guthaben
+                {t('wallet.realCrypto')}
               </div>
             </div>
           </div>
@@ -260,16 +260,16 @@ export function WalletBalance() {
 
         {/* Deposit History */}
         <div className="bg-muted/50 p-3 sm:p-4 rounded-xl">
-          <h4 className="font-medium text-xs sm:text-sm mb-2 sm:mb-3">Einzahlungsverlauf</h4>
+          <h4 className="font-medium text-xs sm:text-sm mb-2 sm:mb-3">{t('wallet.depositHistory')}</h4>
           <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">Gesamt BTC eingezahlt:</span>
+              <span className="text-muted-foreground">{t('wallet.totalBtcDeposited')}</span>
               <span className="font-mono font-medium text-[11px] sm:text-sm">
                 {balance?.balance_btc_deposited?.toFixed(8) || '0.00000000'}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">Gesamt LTC eingezahlt:</span>
+              <span className="text-muted-foreground">{t('wallet.totalLtcDeposited')}</span>
               <span className="font-mono font-medium text-[11px] sm:text-sm">
                 {balance?.balance_ltc_deposited?.toFixed(8) || '0.00000000'}
               </span>
@@ -279,8 +279,8 @@ export function WalletBalance() {
 
         {/* Info Note */}
         <div className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed space-y-1">
-          <p><strong>Hinweis:</strong> Dein Guthaben besteht aus echtem Krypto. Der EUR-Wert wird live berechnet.</p>
-          <p className="text-amber-600 dark:text-amber-400">⏱️ Nach einer Einzahlung dauert es ca. 5-15 Minuten, bis das Guthaben zugeschrieben wird.</p>
+          <p><strong>{t('wallet.note')}</strong> {t('wallet.balanceNote')}</p>
+          <p className="text-amber-600 dark:text-amber-400">{t('wallet.depositDelay')}</p>
         </div>
       </CardContent>
     </Card>

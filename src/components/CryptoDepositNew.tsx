@@ -8,6 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { ClipboardCopy, CircleCheck, Timer, CircleAlert, Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ interface DepositAddress {
 export function CryptoDepositNew() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<"BTC" | "LTC">("LTC");
   const [cryptoAmount, setCryptoAmount] = useState<string>("0.001");
   const [inputMode, setInputMode] = useState<'crypto' | 'eur'>('eur');
@@ -38,18 +40,15 @@ export function CryptoDepositNew() {
   const [activeDeposit, setActiveDeposit] = useState<DepositAddress | null>(null);
   const [timeLeft, setTimeLeft] = useState<string>("");
   
-  // Use global cached prices to prevent flickering
-  const { btcPrice, ltcPrice } = useCryptoPrices(false); // autoRefresh=false to reduce updates
+  const { btcPrice, ltcPrice } = useCryptoPrices(false);
   const cryptoPrices = { btc: btcPrice || 90000, ltc: ltcPrice || 100 };
 
-  // Check for existing active deposit
   useEffect(() => {
     if (user) {
       checkExistingDeposit();
     }
   }, [user]);
 
-  // Realtime subscription for deposit status
   useEffect(() => {
     if (!activeDeposit || !user) return;
 
@@ -69,13 +68,13 @@ export function CryptoDepositNew() {
 
           if (updated.status === 'completed') {
             toast({
-              title: "Einzahlung erfolgreich! 🎉",
-              description: `${updated.received_amount_crypto.toFixed(8)} ${updated.currency} wurde gutgeschrieben.`,
+              title: t('deposit.success'),
+              description: t('deposit.successDesc').replace('{amount}', updated.received_amount_crypto.toFixed(8)).replace('{currency}', updated.currency),
             });
           } else if (updated.status === 'received') {
             toast({
-              title: "Transaktion erkannt ⏳",
-              description: "Warte auf Blockchain-Bestätigung...",
+              title: t('deposit.detected'),
+              description: t('deposit.detectedDesc'),
             });
           }
         }
@@ -85,9 +84,8 @@ export function CryptoDepositNew() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeDeposit?.id, user, toast]);
+  }, [activeDeposit?.id, user, toast, t]);
 
-  // Countdown timer
   useEffect(() => {
     if (!activeDeposit || activeDeposit.status === 'completed') return;
     
@@ -102,7 +100,7 @@ export function CryptoDepositNew() {
         const seconds = Math.floor((difference % (1000 * 60)) / 1000);
         setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
       } else {
-        setTimeLeft("Abgelaufen");
+        setTimeLeft(t('deposit.expired'));
         if (activeDeposit.status === 'pending') {
           setActiveDeposit(prev => prev ? { ...prev, status: 'expired' } : null);
         }
@@ -112,7 +110,7 @@ export function CryptoDepositNew() {
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [activeDeposit]);
+  }, [activeDeposit, t]);
 
   const checkExistingDeposit = async () => {
     if (!user) return;
@@ -131,7 +129,6 @@ export function CryptoDepositNew() {
       setActiveDeposit(data as DepositAddress);
       setSelectedCrypto(data.currency as "BTC" | "LTC");
     } else {
-      // Explizit null setzen wenn kein aktiver Deposit gefunden
       setActiveDeposit(null);
     }
   };
@@ -139,8 +136,8 @@ export function CryptoDepositNew() {
   const createDeposit = async () => {
     if (!user) {
       toast({
-        title: "Anmeldung erforderlich",
-        description: "Bitte melde dich an um einzuzahlen",
+        title: t('deposit.loginRequired'),
+        description: t('deposit.loginRequiredDesc'),
         variant: "destructive",
       });
       return;
@@ -151,21 +148,20 @@ export function CryptoDepositNew() {
       : parseFloat(cryptoAmount);
     if (!amount || amount <= 0) {
       toast({
-        title: "Ungültiger Betrag",
-        description: "Bitte gib einen gültigen Betrag ein",
+        title: t('deposit.invalidAmount'),
+        description: t('deposit.invalidAmountDesc'),
         variant: "destructive",
       });
       return;
     }
 
-    // Minimum amounts
     const minBtc = 0.00001;
     const minLtc = 0.0001;
     const minAmount = selectedCrypto === 'BTC' ? minBtc : minLtc;
 
     if (amount < minAmount) {
       toast({
-        title: "Mindestbetrag nicht erreicht",
+        title: t('deposit.minNotReached'),
         description: `Minimum: ${minAmount} ${selectedCrypto}`,
         variant: "destructive",
       });
@@ -191,8 +187,8 @@ export function CryptoDepositNew() {
       if (response.data?.success && response.data?.deposit) {
         setActiveDeposit(response.data.deposit);
         toast({
-          title: "Einzahlungsadresse erstellt",
-          description: `Sende ${amount.toFixed(8)} ${selectedCrypto} an die Adresse`,
+          title: t('deposit.addressCreated'),
+          description: t('deposit.addressCreatedDesc').replace('{amount}', amount.toFixed(8)).replace('{currency}', selectedCrypto),
         });
       } else {
         throw new Error(response.data?.error || 'Unknown error');
@@ -201,8 +197,8 @@ export function CryptoDepositNew() {
     } catch (error) {
       console.error('Error creating deposit:', error);
       toast({
-        title: "Fehler",
-        description: "Adresse konnte nicht erstellt werden",
+        title: t('action.error'),
+        description: t('deposit.errorCreate'),
         variant: "destructive",
       });
     } finally {
@@ -221,8 +217,8 @@ export function CryptoDepositNew() {
     if (error) {
       console.error('Error cancelling deposit:', error);
       toast({
-        title: "Fehler",
-        description: "Einzahlung konnte nicht abgebrochen werden",
+        title: t('action.error'),
+        description: t('deposit.cancelError'),
         variant: "destructive",
       });
       return;
@@ -230,16 +226,16 @@ export function CryptoDepositNew() {
 
     setActiveDeposit(null);
     toast({
-      title: "Abgebrochen",
-      description: "Einzahlungsanfrage wurde abgebrochen",
+      title: t('deposit.cancelled'),
+      description: t('deposit.cancelledDesc'),
     });
   };
 
   const copyToClipboard = async (text: string, label: string) => {
     await navigator.clipboard.writeText(text);
     toast({
-      title: "Kopiert",
-      description: `${label} in Zwischenablage kopiert`,
+      title: t('deposit.copied'),
+      description: t('deposit.copiedDesc').replace('{label}', label),
     });
   };
 
@@ -251,8 +247,8 @@ export function CryptoDepositNew() {
       await supabase.functions.invoke('monitor-deposits');
       await checkExistingDeposit();
       toast({
-        title: "Status aktualisiert",
-        description: "Blockchain wird überprüft...",
+        title: t('deposit.statusRefreshed'),
+        description: t('deposit.statusRefreshedDesc'),
       });
     } catch (e) {
       console.error('Error refreshing:', e);
@@ -264,13 +260,13 @@ export function CryptoDepositNew() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30"><Timer className="h-3 w-3 mr-1" /> Wartet auf Zahlung</Badge>;
+        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30"><Timer className="h-3 w-3 mr-1" /> {t('deposit.waitingPayment')}</Badge>;
       case 'received':
-        return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/30"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Unbestätigt</Badge>;
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/30"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> {t('deposit.unconfirmed')}</Badge>;
       case 'completed':
-        return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30"><CircleCheck className="h-3 w-3 mr-1" /> Bestätigt</Badge>;
+        return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30"><CircleCheck className="h-3 w-3 mr-1" /> {t('deposit.confirmed')}</Badge>;
       case 'expired':
-        return <Badge variant="outline" className="bg-red-500/10 text-red-600 border-red-500/30"><CircleAlert className="h-3 w-3 mr-1" /> Abgelaufen</Badge>;
+        return <Badge variant="outline" className="bg-red-500/10 text-red-600 border-red-500/30"><CircleAlert className="h-3 w-3 mr-1" /> {t('deposit.expired')}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -297,27 +293,25 @@ export function CryptoDepositNew() {
               <div className={`p-1.5 ${activeBgColor} rounded-lg`}>
                 <ActiveCryptoIcon size="md" />
               </div>
-              <span>Aktive Einzahlung</span>
+              <span>{t('deposit.activeDeposit')}</span>
             </div>
             {activeDeposit.status === 'pending' && (
               <Button variant="ghost" size="sm" onClick={cancelDeposit} className="text-red-600">
-                <X className="h-4 w-4 mr-1" /> Abbrechen
+                <X className="h-4 w-4 mr-1" /> {t('deposit.cancel')}
               </Button>
             )}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Status Badge */}
           <div className="flex items-center justify-between">
             {getStatusBadge(activeDeposit.status)}
             <span className="text-sm text-muted-foreground">
-              {activeDeposit.status !== 'completed' && timeLeft !== "Abgelaufen" && `Gültig: ${timeLeft}`}
+              {activeDeposit.status !== 'completed' && timeLeft !== t('deposit.expired') && t('deposit.validFor').replace('{time}', timeLeft)}
             </span>
           </div>
 
-          {/* Amount */}
           <div className={`${activeBgColor} border rounded-xl p-4 text-center`}>
-            <Label className="text-xs text-muted-foreground">SENDE GENAU</Label>
+            <Label className="text-xs text-muted-foreground">{t('deposit.sendExact')}</Label>
             <div className="flex items-center justify-center gap-2 mt-1">
               <code className="text-xl font-bold font-mono">
                 {activeDeposit.requested_amount_crypto.toFixed(8)} {activeDeposit.currency}
@@ -325,19 +319,18 @@ export function CryptoDepositNew() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => copyToClipboard(activeDeposit.requested_amount_crypto.toFixed(8), "Betrag")}
+                onClick={() => copyToClipboard(activeDeposit.requested_amount_crypto.toFixed(8), t('deposit.amount'))}
               >
                 <ClipboardCopy className="h-4 w-4" />
               </Button>
             </div>
             {activeDeposit.status === 'received' && activeDeposit.received_amount_crypto > 0 && (
               <p className="text-xs text-muted-foreground mt-1">
-                Empfangen: {activeDeposit.received_amount_crypto.toFixed(8)} {activeDeposit.currency}
+                {t('deposit.received')} {activeDeposit.received_amount_crypto.toFixed(8)} {activeDeposit.currency}
               </p>
             )}
           </div>
 
-          {/* QR Code */}
           <div className="flex justify-center">
             <div className="bg-white p-3 rounded-xl shadow-sm">
               <QRCodeSVG 
@@ -347,10 +340,9 @@ export function CryptoDepositNew() {
             </div>
           </div>
 
-          {/* Address */}
           <div className="space-y-1.5">
             <Label className="text-sm text-muted-foreground">
-              {activeDeposit.currency === 'BTC' ? 'Bitcoin' : 'Litecoin'}-Adresse (eindeutig für dich):
+              {activeDeposit.currency === 'BTC' ? 'Bitcoin' : 'Litecoin'}{t('deposit.address')}
             </Label>
             <div className="flex items-center gap-2">
               <code className="flex-1 p-2.5 bg-muted rounded-lg text-xs break-all font-mono">
@@ -359,7 +351,7 @@ export function CryptoDepositNew() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => copyToClipboard(activeDeposit.address, "Adresse")}
+                onClick={() => copyToClipboard(activeDeposit.address, activeDeposit.currency === 'BTC' ? 'Bitcoin' : 'Litecoin')}
                 className="h-9 w-9 p-0"
               >
                 <ClipboardCopy className="h-4 w-4" />
@@ -367,19 +359,17 @@ export function CryptoDepositNew() {
             </div>
           </div>
 
-          {/* Confirmations */}
           {activeDeposit.status === 'received' && (
             <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
                 <span className="text-sm">
-                  Bestätigungen: {activeDeposit.confirmations}/{activeDeposit.required_confirmations}
+                  {t('deposit.confirmations')} {activeDeposit.confirmations}/{activeDeposit.required_confirmations}
                 </span>
               </div>
             </div>
           )}
 
-          {/* TX Hash */}
           {activeDeposit.tx_hash && (
             <div className="text-xs text-muted-foreground">
               <span>TX: </span>
@@ -387,7 +377,6 @@ export function CryptoDepositNew() {
             </div>
           )}
 
-          {/* Refresh Button */}
           {activeDeposit.status !== 'completed' && (
             <Button 
               variant="outline" 
@@ -396,18 +385,17 @@ export function CryptoDepositNew() {
               className="w-full"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Status aktualisieren
+              {t('deposit.refreshStatus')}
             </Button>
           )}
 
-          {/* Instructions */}
           {activeDeposit.status === 'pending' && (
             <Alert>
               <AlertDescription className="text-xs">
                 <ol className="list-decimal list-inside space-y-1">
-                  <li>Kopiere die Adresse und den Betrag</li>
-                  <li>Sende {activeDeposit.currency} an diese Adresse</li>
-                  <li>Dein Guthaben wird nach {activeDeposit.required_confirmations} Bestätigung(en) gutgeschrieben</li>
+                  <li>{t('deposit.step1')}</li>
+                  <li>{t('deposit.step2').replace('{currency}', activeDeposit.currency)}</li>
+                  <li>{t('deposit.step3').replace('{confirmations}', String(activeDeposit.required_confirmations))}</li>
                 </ol>
               </AlertDescription>
             </Alert>
@@ -423,13 +411,12 @@ export function CryptoDepositNew() {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <CurrentCryptoIcon size="md" />
-          Krypto einzahlen
+          {t('deposit.depositCrypto')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Crypto Selection */}
         <div className="space-y-2">
-          <Label className="text-sm">Währung auswählen</Label>
+          <Label className="text-sm">{t('deposit.selectCurrency')}</Label>
           <RadioGroup 
             value={selectedCrypto} 
             onValueChange={(v) => setSelectedCrypto(v as "BTC" | "LTC")}
@@ -467,23 +454,20 @@ export function CryptoDepositNew() {
           </RadioGroup>
         </div>
 
-        {/* Amount Input with EUR/Crypto Toggle */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="deposit-amount" className="text-sm">
-              {inputMode === 'eur' ? 'Betrag in EUR' : `Betrag in ${selectedCrypto}`}
+              {inputMode === 'eur' ? t('deposit.amountInEur') : t('deposit.amountIn').replace('{crypto}', selectedCrypto)}
             </Label>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
                 if (inputMode === 'crypto') {
-                  // Switch to EUR - convert current crypto to EUR
                   const currentCrypto = parseFloat(cryptoAmount) || 0;
                   setEurAmount((currentCrypto * price).toFixed(2));
                   setInputMode('eur');
                 } else {
-                  // Switch to crypto - convert current EUR to crypto
                   const currentEur = parseFloat(eurAmount) || 0;
                   setCryptoAmount((currentEur / price).toFixed(8));
                   setInputMode('crypto');
@@ -491,7 +475,7 @@ export function CryptoDepositNew() {
               }}
               className="text-xs text-primary h-auto py-1 px-2"
             >
-              {inputMode === 'eur' ? `In ${selectedCrypto} eingeben` : 'In EUR eingeben'}
+              {inputMode === 'eur' ? t('deposit.enterInCrypto').replace('{crypto}', selectedCrypto) : t('deposit.enterInEur')}
             </Button>
           </div>
           <div className="relative">
@@ -535,7 +519,6 @@ export function CryptoDepositNew() {
           </div>
         </div>
 
-        {/* Quick amounts */}
         <div className="flex gap-2 flex-wrap">
           {selectedCrypto === 'BTC' 
             ? [0.0001, 0.0005, 0.001, 0.005, 0.01].map((amount) => (
@@ -563,7 +546,6 @@ export function CryptoDepositNew() {
           }
         </div>
 
-        {/* Create Button */}
         <Button 
           onClick={createDeposit} 
           disabled={loading}
@@ -572,19 +554,15 @@ export function CryptoDepositNew() {
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Adresse wird generiert...
+              {t('deposit.generatingAddress')}
             </>
           ) : (
-            <>Einzahlungsadresse erstellen</>
+            <>{t('deposit.createAddress')}</>
           )}
         </Button>
 
-        {/* Info */}
         <Alert>
-          <AlertDescription className="text-xs text-muted-foreground">
-            Für jede Einzahlung wird eine <strong>eindeutige Adresse</strong> generiert, die nur dir gehört. 
-            Die Adresse ist 2 Stunden gültig.
-          </AlertDescription>
+          <AlertDescription className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: t('deposit.uniqueAddress') }} />
         </Alert>
       </CardContent>
     </Card>

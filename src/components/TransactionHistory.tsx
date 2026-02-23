@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { de as deDateLocale } from "date-fns/locale";
 import { useCryptoPrices } from "@/hooks/useCryptoPrices";
 import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
@@ -25,6 +26,7 @@ interface Transaction {
 
 export function TransactionHistory() {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const { btcPrice, ltcPrice } = useCryptoPrices();
@@ -79,11 +81,11 @@ export function TransactionHistory() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Transaktionsverlauf</CardTitle>
+          <CardTitle>{t('tx.history')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <p className="text-muted-foreground">Wird geladen...</p>
+            <p className="text-muted-foreground">{t('tx.loading')}</p>
           </div>
         </CardContent>
       </Card>
@@ -93,12 +95,12 @@ export function TransactionHistory() {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-3 sm:pb-4 px-3 sm:px-6">
-        <CardTitle className="text-base sm:text-lg">Letzte Transaktionen</CardTitle>
+        <CardTitle className="text-base sm:text-lg">{t('tx.recentTx')}</CardTitle>
       </CardHeader>
       <CardContent className="px-3 sm:px-6 pb-4 sm:pb-6">
         {transactions.length === 0 ? (
           <p className="text-muted-foreground text-center py-6 sm:py-8 text-sm">
-            Noch keine Transaktionen vorhanden.
+            {t('tx.noTx')}
           </p>
         ) : (
           <div className="space-y-2 sm:space-y-3 max-h-80 sm:max-h-96 overflow-y-auto pr-1">
@@ -106,7 +108,6 @@ export function TransactionHistory() {
               const isIncoming = transaction.transaction_direction === 'incoming' || transaction.type === 'deposit';
               const isOutgoing = transaction.transaction_direction === 'outgoing' || transaction.type === 'purchase';
               
-              // Determine if this is LTC or BTC based on amount_ltc presence or description
               const isLtcTransaction = (transaction.amount_ltc && Math.abs(transaction.amount_ltc) > 0) ||
                 transaction.description?.toLowerCase().includes('ltc') || 
                 transaction.description?.toLowerCase().includes('litecoin');
@@ -119,10 +120,10 @@ export function TransactionHistory() {
 
               const getStatusLabel = (status: string) => {
                 switch (status) {
-                  case 'completed': return 'OK';
-                  case 'pending': return 'Ausstehend';
-                  case 'cancelled': return 'Storniert';
-                  case 'failed': return 'Fehler';
+                  case 'completed': return t('tx.completed');
+                  case 'pending': return t('tx.pending');
+                  case 'cancelled': return t('tx.cancelled');
+                  case 'failed': return t('tx.failed');
                   default: return status;
                 }
               };
@@ -135,13 +136,13 @@ export function TransactionHistory() {
                  transaction.description?.toLowerCase().includes('teilweise dispute-rueckerstattung'));
 
               const getTypeLabel = (type: string) => {
-                if (isDisputeRefund) return 'Erstattung';
+                if (isDisputeRefund) return t('tx.refund');
                 switch (type) {
-                  case 'deposit': return 'Einzahlung';
-                  case 'purchase': return 'Kauf';
-                  case 'sale': return 'Verkauf';
-                  case 'refund': return 'Erstattung';
-                  case 'withdrawal': return 'Auszahlung';
+                  case 'deposit': return t('tx.deposit');
+                  case 'purchase': return t('tx.purchase');
+                  case 'sale': return t('tx.sale');
+                  case 'refund': return t('tx.refund');
+                  case 'withdrawal': return t('tx.withdrawal');
                   default: return type;
                 }
               };
@@ -152,7 +153,6 @@ export function TransactionHistory() {
                   className="border rounded-xl p-2.5 sm:p-3 bg-card/50 hover:bg-card transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    {/* Left Side - Icon and Info */}
                     <div className="flex items-start gap-2 sm:gap-3 min-w-0 flex-1">
                       <div className={`flex-shrink-0 flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full ${
                         isIncoming ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
@@ -186,12 +186,11 @@ export function TransactionHistory() {
                         )}
                         
                         <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                          {format(new Date(transaction.created_at), 'd. MMM HH:mm', { locale: de })}
+                          {format(new Date(transaction.created_at), 'd. MMM HH:mm', { locale: language === 'de' ? deDateLocale : undefined })}
                         </div>
                       </div>
                     </div>
                     
-                    {/* Right Side - Amount */}
                     <div className="text-right flex-shrink-0">
                       <div className={`text-sm sm:text-base font-bold ${
                         isIncoming ? 'text-green-600' : 'text-red-600'

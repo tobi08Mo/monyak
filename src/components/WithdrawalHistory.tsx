@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,7 @@ interface WithdrawalRequest {
 
 export default function WithdrawalHistory() {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const { btcPrice, ltcPrice } = useCryptoPrices();
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -89,11 +91,11 @@ export default function WithdrawalHistory() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'pending': return 'Ausstehend';
-      case 'processing': return 'In Bearbeitung';
-      case 'completed': return 'Abgeschlossen';
-      case 'failed': return 'Fehlgeschlagen';
-      case 'cancelled': return 'Storniert';
+      case 'pending': return t('withdrawalHistory.pending');
+      case 'processing': return t('withdrawalHistory.processing');
+      case 'completed': return t('withdrawalHistory.completed');
+      case 'failed': return t('withdrawalHistory.failed');
+      case 'cancelled': return t('withdrawalHistory.cancelled');
       default: return status;
     }
   };
@@ -121,9 +123,9 @@ export default function WithdrawalHistory() {
       <CardHeader className="pb-3 sm:pb-4 px-3 sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <CardTitle className="text-base sm:text-lg">Auszahlungsverlauf</CardTitle>
+            <CardTitle className="text-base sm:text-lg">{t('withdrawalHistory.title')}</CardTitle>
             <CardDescription className="text-xs sm:text-sm mt-0.5">
-              Deine Krypto-Auszahlungen
+              {t('withdrawalHistory.subtitle')}
             </CardDescription>
           </div>
           <Button 
@@ -142,7 +144,7 @@ export default function WithdrawalHistory() {
         {withdrawals.length === 0 ? (
           <div className="text-center py-6 sm:py-8">
             <Inbox className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground text-sm">Keine Auszahlungen</p>
+            <p className="text-muted-foreground text-sm">{t('withdrawalHistory.noWithdrawals')}</p>
           </div>
         ) : (
           <div className="space-y-2 sm:space-y-3 max-h-80 sm:max-h-96 overflow-y-auto pr-1">
@@ -151,7 +153,6 @@ export default function WithdrawalHistory() {
                 key={withdrawal.id} 
                 className="border rounded-xl p-3 sm:p-4 space-y-2 sm:space-y-3 bg-card/50"
               >
-                {/* Header Row */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     {getStatusIcon(withdrawal.status)}
@@ -169,24 +170,23 @@ export default function WithdrawalHistory() {
                   </div>
                 </div>
 
-                {/* Details */}
                 <div className="space-y-1 text-[10px] sm:text-xs">
                   <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">An:</span>
+                    <span className="text-muted-foreground">{t('withdrawalHistory.to')}</span>
                     <span className="font-mono truncate max-w-[150px] sm:max-w-[200px]">
                       {withdrawal.destination_address.slice(0, 12)}...{withdrawal.destination_address.slice(-6)}
                     </span>
                   </div>
                   
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Datum:</span>
+                    <span className="text-muted-foreground">{t('withdrawalHistory.date')}</span>
                     <span>
-                      {new Date(withdrawal.created_at).toLocaleDateString('de-DE')}
+                      {new Date(withdrawal.created_at).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-US')}
                     </span>
                   </div>
 
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Gebühr:</span>
+                    <span className="text-muted-foreground">{t('withdrawalHistory.fee')}</span>
                     <span>€{withdrawal.fee_eur.toFixed(2)}</span>
                   </div>
 
