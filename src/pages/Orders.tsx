@@ -6,7 +6,7 @@ import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, PackageSearch, Truck, CircleCheckBig, SquareArrowOutUpRight, ChevronLeft, ArrowDownToLine, FileText, FileIcon } from 'lucide-react';
+import { Star, PackageSearch, Truck, CircleCheckBig, SquareArrowOutUpRight, ChevronLeft, ArrowDownToLine, FileText, FileIcon, Download } from 'lucide-react';
 import ReviewModal from '@/components/ReviewModal';
 import SellerProfileModal from '@/components/SellerProfileModal';
 import { EscrowStatus } from '@/components/EscrowStatus';

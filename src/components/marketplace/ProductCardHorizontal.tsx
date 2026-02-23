@@ -61,7 +61,7 @@ export const ProductCardHorizontal: React.FC<ProductCardHorizontalProps> = ({
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Package className="h-8 w-8 text-muted-foreground/30" />
+            <PackageOpen className="h-8 w-8 text-muted-foreground/30" />
           </div>
         )}
         

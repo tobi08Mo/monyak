@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { QRCodeSVG } from "qrcode.react";
-import { ClipboardCopy, ShieldHalf } from "lucide-react";
+import { ClipboardCopy, ShieldHalf, Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { BitcoinIcon, LitecoinIcon } from "@/components/ui/crypto-icons";
 
@@ -41,7 +41,7 @@ export function CryptoDeposit() {
           ) : selectedCrypto === "litecoin" ? (
             <LitecoinIcon size="md" />
           ) : (
-            <Shield className="h-5 w-5 text-purple-500" />
+            <ShieldHalf className="h-5 w-5 text-purple-500" />
           )}
           Cryptocurrency Deposit
         </CardTitle>
@@ -74,7 +74,7 @@ export function CryptoDeposit() {
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="monero" id="monero" />
               <Label htmlFor="monero" className="flex items-center gap-2 cursor-pointer">
-                <Shield className="h-4 w-4 text-purple-500" />
+                <ShieldHalf className="h-4 w-4 text-purple-500" />
                 Monero (XMR)
               </Label>
             </div>
