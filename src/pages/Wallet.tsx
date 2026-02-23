@@ -14,7 +14,7 @@ import { WalletImportModal } from "@/components/WalletImportModal";
 import { AdminFeeWallet } from "@/components/AdminFeeWallet";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Upload, TrendingUp, Wallet as WalletIcon } from "lucide-react";
+import { ChevronLeft, Send, BarChart3, Coins } from "lucide-react";
 export default function Wallet() {
   const navigate = useNavigate();
   const {
@@ -46,7 +46,7 @@ export default function Wallet() {
   }
   const WalletActions = () => <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:gap-3">
       <Button onClick={() => setWithdrawalModalOpen(true)} className="flex items-center justify-center gap-1.5 sm:gap-2 h-11 sm:h-10 text-xs sm:text-sm px-3 sm:px-4" size={isMobile ? "sm" : "default"}>
-        <Download className="h-4 w-4 flex-shrink-0" />
+        <Send className="h-4 w-4 flex-shrink-0" />
         <span className="truncate">{isMobile ? "Abheben" : "Krypto abheben"}</span>
       </Button>
       
@@ -76,11 +76,11 @@ export default function Wallet() {
         <div className="mb-4 sm:mb-6">
           <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
             <Button variant="ghost" size="sm" onClick={() => navigate('/marketplace')} className="h-9 w-9 sm:h-10 sm:w-auto p-0 sm:px-3">
-              <ArrowLeft className="h-5 w-5 sm:h-4 sm:w-4" />
+              <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline ml-2">Zurück</span>
             </Button>
             <div className="flex items-center gap-2">
-              <WalletIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+              <Coins className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Wallet</h1>
             </div>
           </div>
@@ -93,11 +93,11 @@ export default function Wallet() {
         {isAdmin ? <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-11 sm:h-10">
               <TabsTrigger value="wallet" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <WalletIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="truncate">Mein Wallet</span>
               </TabsTrigger>
               <TabsTrigger value="fees" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="truncate">Gebühren</span>
               </TabsTrigger>
             </TabsList>

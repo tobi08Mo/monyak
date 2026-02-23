@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, RefreshCw, AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { ExternalLink, RotateCw, Inbox, CircleCheck, Timer, CircleX } from 'lucide-react';
 import { useCryptoPrices } from '@/hooks/useCryptoPrices';
 
 interface WithdrawalRequest {
@@ -56,17 +56,17 @@ export default function WithdrawalHistory() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Clock className="h-4 w-4 text-yellow-500" />;
+        return <Timer className="h-4 w-4 text-yellow-500" />;
       case 'processing':
-        return <RefreshCw className="h-4 w-4 text-blue-500 animate-spin" />;
+        return <RotateCw className="h-4 w-4 text-blue-500 animate-spin" />;
       case 'completed':
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CircleCheck className="h-4 w-4 text-green-500" />;
       case 'failed':
-        return <XCircle className="h-4 w-4 text-red-500" />;
+        return <CircleX className="h-4 w-4 text-red-500" />;
       case 'cancelled':
-        return <AlertCircle className="h-4 w-4 text-gray-500" />;
+        return <CircleX className="h-4 w-4 text-gray-500" />;
       default:
-        return <Clock className="h-4 w-4 text-gray-500" />;
+        return <Timer className="h-4 w-4 text-gray-500" />;
     }
   };
 
@@ -133,7 +133,7 @@ export default function WithdrawalHistory() {
             disabled={loading}
             className="h-9 w-9 p-0 flex-shrink-0"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RotateCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
       </CardHeader>
@@ -141,7 +141,7 @@ export default function WithdrawalHistory() {
       <CardContent className="px-3 sm:px-6 pb-4 sm:pb-6">
         {withdrawals.length === 0 ? (
           <div className="text-center py-6 sm:py-8">
-            <AlertCircle className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-3" />
+            <Inbox className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground text-sm">Keine Auszahlungen</p>
           </div>
         ) : (

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, AlertTriangle, CheckCircle, ExternalLink } from 'lucide-react';
+import { Loader2, TriangleAlert, CircleCheck, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useCryptoPrices } from '@/hooks/useCryptoPrices';
@@ -417,14 +417,14 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-500" />
+              <CircleCheck className="h-5 w-5 text-green-500" />
               Auszahlung eingeleitet
             </DialogTitle>
           </DialogHeader>
           
           <div className="space-y-4">
             <Alert>
-              <AlertTriangle className="h-4 w-4" />
+              <TriangleAlert className="h-4 w-4" />
               <AlertDescription>
                 Deine Auszahlung wird verarbeitet. Du erhältst {withdrawalResult.estimated_crypto_amount?.toFixed(8)} {selectedCrypto} an die Zieladresse innerhalb von {selectedCrypto === 'BTC' ? '1-3 Stunden' : selectedCrypto === 'LTC' ? '15-45 Minuten' : '30-60 Minuten'} je nach Netzwerkauslastung.
               </AlertDescription>
@@ -572,7 +572,7 @@ export default function WithdrawalModal({ open, onOpenChange, onWithdrawalSucces
           {/* Error Display */}
           {!validation.valid && amount && destinationAddress && (
             <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
+              <TriangleAlert className="h-4 w-4" />
               <AlertDescription>{validation.error}</AlertDescription>
             </Alert>
           )}
