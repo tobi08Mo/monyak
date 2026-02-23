@@ -114,12 +114,6 @@ const Auth = () => {
         {/* Right side - Login Form */}
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm space-y-6">
-            {/* FCK CNW Banner - flat style */}
-            <div className="w-full border-2 border-foreground bg-card p-4 text-center">
-              <span className="text-3xl sm:text-4xl font-bold tracking-widest text-foreground select-none">
-                FCK CNW
-              </span>
-            </div>
 
             {/* Medusa Logo for mobile */}
             <div className="lg:hidden text-center">
