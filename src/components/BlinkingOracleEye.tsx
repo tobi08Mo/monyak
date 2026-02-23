@@ -18,7 +18,7 @@ export const BlinkingOracleEye: React.FC<BlinkingOracleEyeProps> = ({
         alt="Oracle Market Logo"
         width={size}
         height={size}
-        className="animate-glow transition-all duration-300"
+        className="animate-glow transition-all duration-300 mix-blend-screen"
       />
     </div>
   );

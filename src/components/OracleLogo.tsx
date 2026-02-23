@@ -32,7 +32,7 @@ export const OracleLogo: React.FC<OracleLogoProps> = ({
         width={icon}
         height={icon}
         className={cn(
-          'transition-all duration-300',
+          'transition-all duration-300 mix-blend-screen',
           animate && 'animate-glow'
         )}
       />
