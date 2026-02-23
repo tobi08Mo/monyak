@@ -28,9 +28,8 @@
     min-height: 100dvh;
   }
 
-  /* MINIMAL MODERN DESIGN - Oracle Market */
+  /* MINIMAL MONOCHROME DESIGN - Oracle Market */
   :root {
-    /* Core - Pure whites and light grays */
     --background: 0 0% 100%;
     --foreground: 0 0% 5%;
 
@@ -40,40 +39,40 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 5%;
 
-    /* Primary - Mauve accent */
-    --primary: 316 13% 47%;
+    /* Primary - Pure black */
+    --primary: 0 0% 9%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 316 15% 55%;
+    --primary-glow: 0 0% 20%;
 
-    /* Secondary - Warm gray */
-    --secondary: 30 6% 90%;
+    /* Secondary */
+    --secondary: 0 0% 92%;
     --secondary-foreground: 0 0% 15%;
 
-    --muted: 30 6% 96%;
+    --muted: 0 0% 96%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 316 13% 47%;
+    --accent: 0 0% 9%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 6% 90%;
-    --input: 30 6% 90%;
-    --ring: 316 13% 47%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 9%;
 
     --radius: 0.5rem;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(316 13% 47%), hsl(316 15% 55%));
-    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%), hsl(30 6% 98%));
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 9%), hsl(0 0% 20%));
+    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 98%));
     --gradient-dark: linear-gradient(180deg, hsl(0 0% 8%), hsl(0 0% 4%));
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.03);
     --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.05), 0 2px 4px -2px hsl(0 0% 0% / 0.05);
     --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.08), 0 4px 6px -4px hsl(0 0% 0% / 0.05);
-    --shadow-accent: 0 4px 14px 0 hsl(316 13% 47% / 0.25);
+    --shadow-accent: 0 4px 14px 0 hsl(0 0% 0% / 0.2);
 
     /* Transitions */
     --transition-fast: all 0.15s ease;
@@ -81,18 +80,18 @@
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 0 0% 15%;
-    --sidebar-primary: 316 13% 47%;
+    --sidebar-primary: 0 0% 9%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 30 6% 94%;
+    --sidebar-accent: 0 0% 94%;
     --sidebar-accent-foreground: 0 0% 15%;
-    --sidebar-border: 30 6% 90%;
-    --sidebar-ring: 316 13% 47%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 0 0% 9%;
 
     --auth: 0 0% 8%;
     --auth-foreground: 0 0% 100%;
   }
 
-  /* DARK MODE - Deep black with mauve accents */
+  /* DARK MODE - Pure black with white accents */
   .dark {
     --background: 0 0% 4%;
     --foreground: 0 0% 95%;
@@ -103,10 +102,10 @@
     --popover: 0 0% 8%;
     --popover-foreground: 0 0% 95%;
 
-    /* Primary - Mauve accent */
-    --primary: 316 13% 47%;
-    --primary-foreground: 0 0% 100%;
-    --primary-glow: 316 15% 55%;
+    /* Primary - Pure white */
+    --primary: 0 0% 95%;
+    --primary-foreground: 0 0% 4%;
+    --primary-glow: 0 0% 80%;
 
     /* Secondary */
     --secondary: 0 0% 14%;
@@ -115,30 +114,30 @@
     --muted: 0 0% 12%;
     --muted-foreground: 0 0% 65%;
 
-    --accent: 316 13% 47%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 0 0% 95%;
+    --accent-foreground: 0 0% 4%;
 
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 0 0% 18%;
     --input: 0 0% 14%;
-    --ring: 316 13% 47%;
+    --ring: 0 0% 95%;
 
     /* Dark mode gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(316, 13%, 47%), hsl(316, 15%, 55%));
-    --gradient-subtle: linear-gradient(180deg, hsl(0, 0%, 4%), hsl(0, 0%, 6%));
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 95%), hsl(0 0% 80%));
+    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 4%), hsl(0 0% 6%));
 
     --sidebar-background: 0 0% 6%;
     --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 316 13% 47%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 95%;
+    --sidebar-primary-foreground: 0 0% 4%;
     --sidebar-accent: 0 0% 12%;
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 0 0% 18%;
-    --sidebar-ring: 316 13% 47%;
+    --sidebar-ring: 0 0% 95%;
 
-    --auth: 43 74% 49%;
+    --auth: 0 0% 95%;
     --auth-foreground: 0 0% 4%;
   }
 }
@@ -223,7 +222,7 @@
 
   /* Oracle eye glow effect */
   .oracle-glow {
-    filter: drop-shadow(0 0 8px hsl(316 13% 47% / 0.6));
+    filter: drop-shadow(0 0 8px hsl(0 0% 95% / 0.4));
   }
 
   /* Animated gradient border */
@@ -239,11 +238,11 @@
     border-radius: inherit;
     background: linear-gradient(
       135deg,
-      hsl(316 13% 47% / 0),
-      hsl(316 13% 47% / 0.6),
-      hsl(316 15% 55% / 0.3),
-      hsl(316 13% 47% / 0.6),
-      hsl(316 13% 47% / 0)
+      hsl(0 0% 95% / 0),
+      hsl(0 0% 95% / 0.4),
+      hsl(0 0% 80% / 0.2),
+      hsl(0 0% 95% / 0.4),
+      hsl(0 0% 95% / 0)
     );
     background-size: 300% 300%;
     z-index: -1;
@@ -279,10 +278,10 @@
 
 @keyframes glow {
   from {
-    filter: drop-shadow(0 0 4px hsl(316 13% 47% / 0.4));
+    filter: drop-shadow(0 0 4px hsl(0 0% 95% / 0.3));
   }
   to {
-    filter: drop-shadow(0 0 12px hsl(316 13% 47% / 0.7));
+    filter: drop-shadow(0 0 12px hsl(0 0% 95% / 0.5));
   }
 }
 
@@ -355,6 +354,6 @@
 
 /* Selection styling */
 ::selection {
-  background: hsl(316 13% 47% / 0.3);
+  background: hsl(0 0% 95% / 0.3);
   color: inherit;
 }
