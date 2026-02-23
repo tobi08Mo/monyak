@@ -4,49 +4,23 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import SignInForm from '@/components/auth/SignInForm';
-import SignUpForm from '@/components/auth/SignUpForm';
-import { OracleLogo } from '@/components/OracleLogo';
-import { BlinkingOracleEye } from '@/components/BlinkingOracleEye';
 import { LanguageToggle } from '@/components/LanguageToggle';
-import { MessageCircle, Users, Shield } from 'lucide-react';
-import SplashScreen from '@/components/SplashScreen';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const Auth = () => {
-  const {
-    user,
-    signIn,
-    signUp,
-    loading
-  } = useAuth();
-  const [activeTab, setActiveTab] = useState('login');
+  const { user, signIn, loading } = useAuth();
   const { t } = useLanguage();
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
 
-  // Track visitor on page load
   useVisitorTracking('/auth');
 
-  // Get the original URL the user was trying to access
   const from = (location.state as { from?: string })?.from || '/marketplace';
-
-  const handleSplashComplete = () => {
-    setShowSplash(false);
-  };
 
   if (user && !loading) {
     return <Navigate to={from} replace />;
-  }
-
-  // Show splash screen for unauthenticated users who haven't seen it
-  if (!loading && !user && showSplash) {
-    return <SplashScreen onComplete={handleSplashComplete} duration={2800} />;
   }
 
   const handleSignIn = async (username: string, password: string) => {
@@ -69,161 +43,128 @@ const Auth = () => {
     setIsLoading(false);
   };
 
-  const handleSignUp = async (username: string, password: string) => {
-    setIsLoading(true);
-    const result = await signUp(username, password);
-    if (result.error) {
-      toast({
-        title: "Registrierung fehlgeschlagen",
-        description: result.error.message,
-        variant: "destructive"
-      });
-    } else {
-      toast({
-        title: "Erfolgreich registriert",
-        description: "Dein Account wurde erstellt. Du wirst weitergeleitet..."
-      });
-      navigate(from, { replace: true });
-    }
-    setIsLoading(false);
-  };
-
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'hsl(0, 0%, 4%)' }}>
-        <div className="animate-spin rounded-full h-16 w-16 border-2 border-primary border-t-transparent"></div>
-      </div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground">Laden...</p>
+      </div>
+    );
   }
-  return <div className="min-h-screen flex relative" style={{ backgroundColor: 'hsl(0, 0%, 4%)', backgroundImage: 'radial-gradient(ellipse at 70% 50%, hsl(316 13% 47% / 0.06), transparent 60%)' }}>
-      {/* Language Toggle - Fixed Position */}
-      <div className="absolute top-4 right-4 z-50">
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Top bar */}
+      <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
+        <span className="font-bold text-foreground text-lg">Oracle Market</span>
         <LanguageToggle variant="icon" />
       </div>
 
-      {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-card">
-        {/* Subtle pattern overlay */}
-        <div className="absolute inset-0 opacity-[0.02] bg-noise" />
-        
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent" />
-        
-        {/* Content */}
-        <div className="relative z-10 flex flex-col justify-center items-center w-full p-12">
-          <div className="max-w-md space-y-8 animate-fade-in">
-            <OracleLogo size="xl" animate className="justify-center" />
-            
-            <div className="space-y-4 text-center">
-              <p className="text-lg text-muted-foreground font-body leading-relaxed">
-                {t('language.german') === 'Deutsch' ? 
-                  'Der vertrauenswürdigste digitale Marktplatz. Sicher, anonym und zuverlässig.' :
-                  'The most trusted digital marketplace. Secure, anonymous and reliable.'}
-              </p>
-            </div>
-
-            {/* Features */}
-            <div className="grid gap-4 pt-8">
-              <div className="flex items-center gap-4 p-4 rounded-lg bg-background/50 border border-border/50">
-                <div className="p-2 rounded-full bg-primary/10">
-                  <Shield className="h-5 w-5 text-primary" />
+      <div className="flex min-h-[calc(100vh-45px)]">
+        {/* Left side - Info panel (desktop only) */}
+        <div className="hidden lg:flex lg:w-1/2 bg-card border-r border-border">
+          <div className="flex flex-col justify-center items-center w-full p-12">
+            <div className="max-w-sm space-y-6">
+              {/* Simple eye icon */}
+              <div className="text-center">
+                <div className="inline-block border-2 border-foreground rounded-full p-6 mb-4">
+                  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-foreground">
+                    <path d="M32 12C18 12 8 32 8 32C8 32 18 52 32 52C46 52 56 32 56 32C56 32 46 12 32 12Z" stroke="currentColor" strokeWidth="2" fill="none" />
+                    <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="2" fill="none" />
+                    <circle cx="32" cy="32" r="5" fill="currentColor" />
+                  </svg>
                 </div>
-                <div>
-                  <p className="font-medium text-foreground">
-                    {t('language.german') === 'Deutsch' ? 'Maximale Sicherheit' : 'Maximum Security'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {t('language.german') === 'Deutsch' ? 'Verschlüsselte Transaktionen' : 'Encrypted Transactions'}
-                  </p>
-                </div>
+                <h1 className="text-2xl font-bold text-foreground">Oracle Market</h1>
+                <p className="text-muted-foreground mt-2">
+                  {t('language.german') === 'Deutsch' 
+                    ? 'Der vertrauenswürdigste digitale Marktplatz.'
+                    : 'The most trusted digital marketplace.'}
+                </p>
               </div>
-              
-              <div className="flex items-center gap-4 p-4 rounded-lg bg-background/50 border border-border/50">
-                <div className="p-2 rounded-full bg-primary/10">
-                  <Users className="h-5 w-5 text-primary" />
+
+              <hr className="border-border" />
+
+              <div className="space-y-3">
+                <div className="flex items-start gap-3 p-3 border border-border bg-background">
+                  <span className="font-bold text-foreground">✓</span>
+                  <div>
+                    <p className="font-bold text-foreground text-sm">
+                      {t('language.german') === 'Deutsch' ? 'Maximale Sicherheit' : 'Maximum Security'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('language.german') === 'Deutsch' ? 'Verschlüsselte Transaktionen' : 'Encrypted Transactions'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-medium text-foreground">
-                    {t('language.german') === 'Deutsch' ? 'Verifizierte Verkäufer' : 'Verified Sellers'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {t('language.german') === 'Deutsch' ? 'Nur safelist da!' : 'Safelist only!'}
-                  </p>
+                <div className="flex items-start gap-3 p-3 border border-border bg-background">
+                  <span className="font-bold text-foreground">✓</span>
+                  <div>
+                    <p className="font-bold text-foreground text-sm">
+                      {t('language.german') === 'Deutsch' ? 'Verifizierte Verkäufer' : 'Verified Sellers'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('language.german') === 'Deutsch' ? 'Nur safelist da!' : 'Safelist only!'}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Decorative elements */}
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-      </div>
-
-      {/* Right side - Login Form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md space-y-8">
-          {/* FCK CNW Banner */}
-          <div className="w-full overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 p-3 sm:p-4 mb-4 animate-fade-in">
-            <div className="flex items-center justify-center">
-              <span className="text-3xl sm:text-5xl md:text-6xl font-display font-black tracking-[0.15em] sm:tracking-[0.25em] text-primary animate-pulse-accent select-none"
-                style={{ textShadow: '0 0 20px hsl(316 13% 47% / 0.5), 0 0 40px hsl(316 13% 47% / 0.2)' }}>
+        {/* Right side - Login Form */}
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="w-full max-w-sm space-y-6">
+            {/* FCK CNW Banner - flat style */}
+            <div className="w-full border-2 border-foreground bg-card p-4 text-center">
+              <span className="text-3xl sm:text-4xl font-bold tracking-widest text-foreground select-none">
                 FCK CNW
               </span>
             </div>
-          </div>
 
-          {/* Blinking Oracle Eye */}
-          <div className="flex justify-center animate-fade-in mb-4">
-            <BlinkingOracleEye size={100} />
-          </div>
-          
-          {/* Mobile logo text */}
-          <div className="lg:hidden flex justify-center animate-fade-in -mt-2">
-            <OracleLogo size="lg" showText={true} className="justify-center" />
-          </div>
+            {/* Simple eye for mobile */}
+            <div className="lg:hidden text-center">
+              <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-foreground inline-block">
+                <path d="M32 12C18 12 8 32 8 32C8 32 18 52 32 52C46 52 56 32 56 32C56 32 46 12 32 12Z" stroke="currentColor" strokeWidth="2" fill="none" />
+                <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="2" fill="none" />
+                <circle cx="32" cy="32" r="5" fill="currentColor" />
+              </svg>
+              <p className="font-bold text-foreground mt-1">Oracle Market</p>
+            </div>
 
-          {/* Info cards */}
-          <div className="space-y-4 animate-fade-in delay-100">
-            <div className="p-5 rounded-xl border border-border bg-card/50 backdrop-blur-sm">
-              <div className="flex items-start gap-3">
-                <MessageCircle className="h-5 w-5 text-primary mt-0.5 shrink-0" />
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    {t('language.german') === 'Deutsch' 
-                      ? 'Um einen Account zu erhalten, schreibe auf Telegram:'
-                      : 'To get an account, message us on Telegram:'}
-                  </p>
-                  <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:text-primary/80 transition-colors">
-                    @OracleMarketSupport
-                  </a>
-                </div>
+            {/* Info boxes */}
+            <div className="space-y-3">
+              <div className="p-4 border border-border bg-card">
+                <p className="text-sm text-muted-foreground mb-1">
+                  {t('language.german') === 'Deutsch' 
+                    ? 'Um einen Account zu erhalten, schreibe auf Telegram:'
+                    : 'To get an account, message us on Telegram:'}
+                </p>
+                <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
+                  @OracleMarketSupport
+                </a>
+              </div>
+
+              <div className="p-4 border border-border bg-card">
+                <p className="text-sm text-muted-foreground mb-1">
+                  {t('language.german') === 'Deutsch' 
+                    ? 'Tritt unserer Community bei:'
+                    : 'Join our community:'}
+                </p>
+                <a href="http://t.me/oracleXmarket" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
+                  Oracle Market Chat →
+                </a>
               </div>
             </div>
 
-            <div className="p-5 rounded-xl border border-border bg-card/50 backdrop-blur-sm">
-              <div className="flex items-start gap-3">
-                <Users className="h-5 w-5 text-primary mt-0.5 shrink-0" />
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    {t('language.german') === 'Deutsch' 
-                      ? 'Tritt unserer Community bei:'
-                      : 'Join our community:'}
-                  </p>
-                  <a href="http://t.me/oracleXmarket" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:text-primary/80 transition-colors">
-                    Oracle Market Chat →
-                  </a>
-                </div>
-              </div>
+            {/* Login Form */}
+            <div>
+              <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
             </div>
           </div>
-
-          {/* Login Form */}
-          <div className="animate-fade-in delay-200">
-            <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
-          </div>
-
-          {/* Footer */}
-          
         </div>
       </div>
-    </div>;
+    </div>
+  );
 };
+
 export default Auth;
