@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Search, ShoppingBag, MessageCircle, User, LogOut, Settings, Wallet, Package, Flag } from 'lucide-react';
+import { Home, Search, ShoppingBag, MessageCircle, User, LogOut, Settings, Wallet, Package, Flag, Users, Shield } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/contexts/AuthContext';
@@ -121,6 +121,16 @@ export function MobileBottomNav({
             <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/reports'); }}>
               <Flag className="h-4 w-4" /> Meldungen
             </Button>
+            {(profile?.role === 'seller' || profile?.role === 'admin') && (
+              <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/seller'); }}>
+                <Users className="h-4 w-4" /> Verkäufer Dashboard
+              </Button>
+            )}
+            {profile?.role === 'admin' && (
+              <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/admin'); }}>
+                <Shield className="h-4 w-4" /> Admin Panel
+              </Button>
+            )}
             <div className="border-t border-border my-2" />
             <Button variant="ghost" className="w-full justify-start gap-3 h-11 text-destructive hover:text-destructive" onClick={handleSignOut}>
               <LogOut className="h-4 w-4" /> Ausloggen
