@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SignInFormProps {
   onSubmit: (username: string, password: string) => Promise<void>;
@@ -12,6 +13,7 @@ interface SignInFormProps {
 const SignInForm: React.FC<SignInFormProps> = ({ onSubmit, isLoading }) => {
   const [formData, setFormData] = useState({ username: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const { t } = useLanguage();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
@@ -29,23 +31,23 @@ const SignInForm: React.FC<SignInFormProps> = ({ onSubmit, isLoading }) => {
     <div className="space-y-6">
       <div className="space-y-2">
         <h2 className="text-2xl font-display font-semibold tracking-tight text-foreground">
-          Anmelden
+          {t('auth.login')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Gib deine Zugangsdaten ein, um fortzufahren
+          {t('auth.enterCredentials')}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="signin-username" className="text-sm font-medium text-foreground">
-            Benutzername
+            {t('auth.username')}
           </Label>
           <Input
             id="signin-username"
             name="username"
             type="text"
-            placeholder="Dein Benutzername"
+            placeholder={t('auth.usernamePlaceholder')}
             value={formData.username}
             onChange={handleInputChange}
             required
@@ -55,14 +57,14 @@ const SignInForm: React.FC<SignInFormProps> = ({ onSubmit, isLoading }) => {
         
         <div className="space-y-2">
           <Label htmlFor="signin-password" className="text-sm font-medium text-foreground">
-            Passwort
+            {t('auth.password')}
           </Label>
           <div className="relative">
             <Input
               id="signin-password"
               name="password"
               type={showPassword ? "text" : "password"}
-              placeholder="Dein Passwort"
+              placeholder={t('auth.passwordPlaceholder')}
               value={formData.password}
               onChange={handleInputChange}
               required
@@ -92,11 +94,11 @@ const SignInForm: React.FC<SignInFormProps> = ({ onSubmit, isLoading }) => {
           {isLoading ? (
             <span className="flex items-center gap-2">
               <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-              Anmeldung läuft...
+              {t('auth.loggingIn')}
             </span>
           ) : (
             <span className="flex items-center gap-2">
-              Anmelden
+              {t('auth.login')}
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </span>
           )}

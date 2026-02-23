@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -61,6 +62,7 @@ interface OrderItem {
 
 const Orders: React.FC = () => {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<OrderWithSellers[]>([]);
   const [itemsByOrder, setItemsByOrder] = useState<Record<string, OrderItem[]>>({});
@@ -333,17 +335,17 @@ const Orders: React.FC = () => {
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'Ausstehend';
+        return t('orders.pending');
       case 'confirmed':
-        return 'Bestätigt';
+        return t('orders.confirmed');
       case 'processing':
-        return 'In Bearbeitung';
+        return t('orders.processing');
       case 'shipped':
-        return 'Versendet';
+        return t('orders.shipped');
       case 'delivered':
-        return 'Geliefert';
+        return t('orders.delivered');
       case 'cancelled':
-        return 'Storniert';
+        return t('orders.cancelled');
       default:
         return status;
     }
@@ -365,7 +367,7 @@ const Orders: React.FC = () => {
     <div className="min-h-screen bg-background p-3 sm:p-6 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <h1 className="text-xl sm:text-3xl font-bold font-cinzel">Meine Bestellungen</h1>
+          <h1 className="text-xl sm:text-3xl font-bold font-cinzel">{t('orders.myOrders')}</h1>
           <Button 
             variant="outline" 
             size="sm"
@@ -373,28 +375,28 @@ const Orders: React.FC = () => {
             className="flex items-center gap-2"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Zurück zum Marktplatz</span>
-            <span className="sm:hidden">Zurück</span>
+            <span className="hidden sm:inline">{t('nav.backToMarketplace')}</span>
+            <span className="sm:hidden">{t('nav.back')}</span>
           </Button>
         </div>
 
         <Card>
           <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl">Bestellverlauf ({orders.length})</CardTitle>
-            <CardDescription className="text-sm">Zeige deine vergangenen Einkäufe und deren Status</CardDescription>
+            <CardTitle className="text-lg sm:text-xl">{t('orders.orderHistory')} ({orders.length})</CardTitle>
+            <CardDescription className="text-sm">{t('orders.showHistory')}</CardDescription>
           </CardHeader>
           <CardContent className="p-4 sm:p-6">
             {isLoading ? (
-              <p className="text-muted-foreground">Bestellungen werden geladen...</p>
+              <p className="text-muted-foreground">{t('orders.loading')}</p>
             ) : orders.length === 0 ? (
-              <p className="text-muted-foreground">Du hast noch keine Bestellungen aufgegeben.</p>
+              <p className="text-muted-foreground">{t('orders.noOrders')}</p>
             ) : (
               <div className="space-y-4">
                 {orders.map((order) => (
                   <div key={order.id} className="border rounded-lg p-3 sm:p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-sm sm:text-base truncate">Bestellung #{order.id.slice(0,8)}</h3>
+                        <h3 className="font-semibold text-sm sm:text-base truncate">{t('orders.orderNumber')} #{order.id.slice(0,8)}</h3>
                         <p className="text-xs sm:text-sm text-muted-foreground">{new Date(order.created_at).toLocaleString('de-DE')}</p>
                       </div>
                       <div className="text-left sm:text-right flex sm:flex-col items-center sm:items-end gap-2">
@@ -415,8 +417,8 @@ const Orders: React.FC = () => {
                       <div className="mb-3 p-3 bg-muted rounded">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-sm font-medium">Sendungsnummer: {order.tracking_number}</p>
-                            <p className="text-xs text-muted-foreground">Verfolge dein Paket</p>
+                            <p className="text-sm font-medium">{t('orders.trackingNumber')}: {order.tracking_number}</p>
+                            <p className="text-xs text-muted-foreground">{t('orders.trackPackage')}</p>
                           </div>
                           {order.tracking_url && (
                             <Button variant="outline" size="sm" asChild>
@@ -427,7 +429,7 @@ const Orders: React.FC = () => {
                                 className="flex items-center gap-1"
                               >
                                 <SquareArrowOutUpRight className="h-3 w-3" />
-                                Verfolgen
+                                {t('orders.track')}
                               </a>
                             </Button>
                           )}
@@ -463,11 +465,11 @@ const Orders: React.FC = () => {
 
                     <div className="grid grid-cols-1 gap-4">
                       <div>
-                        <h4 className="font-medium text-sm">Artikel</h4>
+                        <h4 className="font-medium text-sm">{t('orders.items')}</h4>
                         <ul className="text-xs sm:text-sm text-muted-foreground list-disc pl-5">
                           {(itemsByOrder[order.id] || []).map((it) => (
                             <li key={it.id} className="break-words">
-                              {it.quantity}x {it.product_title || `Produkt ${it.product_id.slice(0,8)}`} (€{it.price_eur.toFixed(2)})
+                              {it.quantity}x {it.product_title || `${t('product.product')} ${it.product_id.slice(0,8)}`} (€{it.price_eur.toFixed(2)})
                               {it.product_type === 'digital' && (
                                 <Badge variant="secondary" className="ml-2 text-xs">Digital</Badge>
                               )}
@@ -501,9 +503,9 @@ const Orders: React.FC = () => {
                                   <div className="p-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg">
                                     <div className="flex items-center gap-2 mb-2">
                                       <Download className="h-4 w-4 text-green-600" />
-                                      <h4 className="font-medium text-sm text-green-800 dark:text-green-200">
-                                        Digitale Inhalte erhalten
-                                      </h4>
+                                       <h4 className="font-medium text-sm text-green-800 dark:text-green-200">
+                                         {t('orders.digitalContent')}
+                                       </h4>
                                     </div>
                                     <div className="space-y-3">
                                       {digitalItems.filter(it => it.digital_content || (it.digital_content_images && it.digital_content_images.length > 0) || (it.digital_content_files && it.digital_content_files.length > 0)).map((item) => (
@@ -522,7 +524,7 @@ const Orders: React.FC = () => {
                                                 <a key={idx} href={url} target="_blank" rel="noopener noreferrer">
                                                   <img
                                                     src={url}
-                                                    alt={`Bild ${idx + 1}`}
+                                                    alt={`${t('orders.image')} ${idx + 1}`}
                                                     className="w-20 h-20 object-cover rounded-lg border hover:opacity-80 transition-opacity"
                                                   />
                                                 </a>
@@ -531,7 +533,7 @@ const Orders: React.FC = () => {
                                           )}
                                           {item.digital_content_files && item.digital_content_files.length > 0 && (
                                             <div className="mt-2 space-y-1">
-                                              <p className="text-xs font-medium text-muted-foreground">Dateien:</p>
+                                              <p className="text-xs font-medium text-muted-foreground">{t('orders.files')}:</p>
                                               {item.digital_content_files.map((url, idx) => {
                                                 const fileName = (() => {
                                                   try {
@@ -544,7 +546,7 @@ const Orders: React.FC = () => {
                                                     }
                                                     return decodeURIComponent(fullName);
                                                   } catch {
-                                                    return `Datei ${idx + 1}`;
+                                                    return `${t('orders.file')} ${idx + 1}`;
                                                   }
                                                 })();
                                                 return (
@@ -574,13 +576,13 @@ const Orders: React.FC = () => {
                                   <div className="p-3 bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                                     <div className="flex items-center gap-2">
                                       <FileText className="h-4 w-4 text-yellow-600" />
-                                      <h4 className="font-medium text-sm text-yellow-800 dark:text-yellow-200">
-                                        Warte auf Verkäufer
-                                      </h4>
-                                    </div>
-                                    <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-1">
-                                      Der Verkäufer bereitet die digitalen Daten für folgende Produkte vor:
-                                    </p>
+                                       <h4 className="font-medium text-sm text-yellow-800 dark:text-yellow-200">
+                                         {t('orders.waitingForSeller')}
+                                       </h4>
+                                     </div>
+                                     <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-1">
+                                       {t('orders.sellerPreparing')}
+                                     </p>
                                     <ul className="text-xs text-yellow-700 dark:text-yellow-300 mt-1 list-disc pl-4">
                                       {digitalItems.filter(it => !it.digital_content && (!it.digital_content_images || it.digital_content_images.length === 0) && (!it.digital_content_files || it.digital_content_files.length === 0)).map((item) => (
                                         <li key={item.id}>{item.product_title}</li>
@@ -610,14 +612,14 @@ const Orders: React.FC = () => {
                           
                           return (
                             <div className="mt-3">
-                              <h4 className="font-medium text-sm mb-2">Produkte bewerten</h4>
+                              <h4 className="font-medium text-sm mb-2">{t('orders.rateProducts')}</h4>
                               <div className="space-y-2">
                                 {reviewableItems.map((item) => (
                                   <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 bg-muted rounded">
                                     <div className="flex-1 min-w-0">
                                       <p className="text-sm font-medium truncate">{item.product_title}</p>
                                       <button
-                                        onClick={() => item.seller_id && handleViewSellerProfile(item.seller_id, item.seller_username || 'Unbekannt')}
+                                        onClick={() => item.seller_id && handleViewSellerProfile(item.seller_id, item.seller_username || t('orders.unknown'))}
                                         className="text-xs text-muted-foreground hover:text-primary hover:underline"
                                       >
                                         @{item.seller_username}
@@ -629,15 +631,15 @@ const Orders: React.FC = () => {
                                       onClick={() => handleReviewProduct(
                                         order.id, 
                                         item.seller_id || '', 
-                                        item.seller_username || 'Unbekannt',
+                                        item.seller_username || t('orders.unknown'),
                                         item.product_id,
-                                        item.product_title || 'Produkt'
+                                        item.product_title || t('product.product')
                                       )}
                                       disabled={item.has_review}
                                       className="flex items-center gap-1 w-full sm:w-auto justify-center"
                                     >
                                       <Star className="h-3 w-3" />
-                                      {item.has_review ? 'Bewertet' : 'Bewerten'}
+                                      {item.has_review ? t('orders.rated') : t('orders.rate')}
                                     </Button>
                                   </div>
                                 ))}
@@ -650,7 +652,7 @@ const Orders: React.FC = () => {
                       {/* Only show shipping address if order has physical products */}
                       {(itemsByOrder[order.id] || []).some(it => it.product_type !== 'digital') && (
                         <div>
-                          <h4 className="font-medium text-sm">Lieferadresse</h4>
+                          <h4 className="font-medium text-sm">{t('orders.shippingAddress')}</h4>
                           <p className="text-xs sm:text-sm text-muted-foreground break-words">
                             {order.shipping_first_name} {order.shipping_last_name}, {order.shipping_street} {order.shipping_house_number}, {order.shipping_postal_code} {order.shipping_city}, {order.shipping_country}
                           </p>

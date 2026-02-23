@@ -30,14 +30,14 @@ const Auth = () => {
     if (result.error) {
       const description = (result as any).blocked ? result.error.message : (result as any).remainingAttempts !== undefined ? `${result.error.message}` : result.error.message;
       toast({
-        title: (result as any).blocked ? "IP blockiert" : "Anmeldung fehlgeschlagen",
+        title: (result as any).blocked ? t('auth.ipBlocked') : t('auth.loginError'),
         description,
         variant: "destructive"
       });
     } else {
       toast({
-        title: "Erfolgreich angemeldet",
-        description: "Willkommen zurück!"
+        title: t('auth.loginSuccess'),
+        description: t('auth.welcomeBack')
       });
       navigate(from, { replace: true });
     }
@@ -47,7 +47,7 @@ const Auth = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Laden...</p>
+        <p className="text-muted-foreground">{t('auth.loading')}</p>
       </div>
     );
   }
@@ -68,16 +68,13 @@ const Auth = () => {
         <div className="hidden lg:flex lg:w-1/2 bg-card border-r border-border">
           <div className="flex flex-col justify-center items-center w-full p-12">
             <div className="max-w-sm space-y-6">
-              {/* Medusa Logo */}
               <div className="text-center">
                 <div className="inline-block mb-4">
                   <img src={medusaLogo} alt="Oracle Market" width={130} height={130} className="mix-blend-screen" />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground">Oracle Market</h1>
                 <p className="text-muted-foreground mt-2">
-                  {t('language.german') === 'Deutsch' 
-                    ? 'Der vertrauenswürdigste digitale Marktplatz.'
-                    : 'The most trusted digital marketplace.'}
+                  {t('auth.trustedMarketplace')}
                 </p>
               </div>
 
@@ -87,23 +84,15 @@ const Auth = () => {
                 <div className="flex items-start gap-3 p-3 border border-border bg-background">
                   <span className="font-bold text-foreground">✓</span>
                   <div>
-                    <p className="font-bold text-foreground text-sm">
-                      {t('language.german') === 'Deutsch' ? 'Maximale Sicherheit' : 'Maximum Security'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('language.german') === 'Deutsch' ? 'Verschlüsselte Transaktionen' : 'Encrypted Transactions'}
-                    </p>
+                    <p className="font-bold text-foreground text-sm">{t('auth.maxSecurity')}</p>
+                    <p className="text-xs text-muted-foreground">{t('auth.encryptedTransactions')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-3 border border-border bg-background">
                   <span className="font-bold text-foreground">✓</span>
                   <div>
-                    <p className="font-bold text-foreground text-sm">
-                      {t('language.german') === 'Deutsch' ? 'Verifizierte Verkäufer' : 'Verified Sellers'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('language.german') === 'Deutsch' ? 'Nur safelist da!' : 'Safelist only!'}
-                    </p>
+                    <p className="font-bold text-foreground text-sm">{t('auth.verifiedSellers')}</p>
+                    <p className="text-xs text-muted-foreground">{t('auth.safelistOnly')}</p>
                   </div>
                 </div>
               </div>
@@ -114,20 +103,15 @@ const Auth = () => {
         {/* Right side - Login Form */}
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm space-y-6">
-
-            {/* Medusa Logo for mobile */}
             <div className="lg:hidden text-center">
               <img src={medusaLogo} alt="Oracle Market" width={80} height={80} className="inline-block mix-blend-screen" />
               <p className="font-bold text-foreground mt-1">Oracle Market</p>
             </div>
 
-            {/* Info boxes */}
             <div className="space-y-3">
               <div className="p-4 border border-border bg-card">
                 <p className="text-sm text-muted-foreground mb-1">
-                  {t('language.german') === 'Deutsch' 
-                    ? 'Um einen Account zu erhalten, schreibe auf Telegram:'
-                    : 'To get an account, message us on Telegram:'}
+                  {t('auth.telegramAccount')}
                 </p>
                 <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
                   @OracleMarketSupport
@@ -136,9 +120,7 @@ const Auth = () => {
 
               <div className="p-4 border border-border bg-card">
                 <p className="text-sm text-muted-foreground mb-1">
-                  {t('language.german') === 'Deutsch' 
-                    ? 'Tritt unserer Community bei:'
-                    : 'Join our community:'}
+                  {t('auth.joinCommunity')}
                 </p>
                 <a href="http://t.me/oracleXmarket" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
                   Oracle Market Chat →
@@ -146,7 +128,6 @@ const Auth = () => {
               </div>
             </div>
 
-            {/* Login Form */}
             <div>
               <SignInForm onSubmit={handleSignIn} isLoading={isLoading} />
             </div>

@@ -3,6 +3,7 @@ import { Store, Search, ShoppingBag, MessageSquareText, CircleUserRound, DoorOpe
 import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -28,6 +29,7 @@ export function MobileBottomNav({
   const location = useLocation();
   const { getCartItemCount } = useCart();
   const { signOut, profile } = useAuth();
+  const { t } = useLanguage();
   const cartCount = getCartItemCount();
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -43,33 +45,33 @@ export function MobileBottomNav({
   const items = [
     {
       icon: Store,
-      label: 'Shop',
+      label: t('nav.shop'),
       action: () => navigate('/marketplace'),
       active: isActive('/marketplace'),
     },
     {
       icon: Search,
-      label: 'Suche',
+      label: t('nav.search'),
       action: onSearchClick || (() => {}),
       active: false,
     },
     {
       icon: ShoppingBag,
-      label: 'Warenkorb',
+      label: t('nav.cart'),
       action: onCartClick || (() => {}),
       active: false,
       badge: cartCount,
     },
     {
       icon: MessageSquareText,
-      label: 'Chat',
+      label: t('nav.chat'),
       action: onMessagesClick || (() => {}),
       active: false,
       badge: unreadMessages,
     },
     {
       icon: CircleUserRound,
-      label: 'Profil',
+      label: t('nav.profile'),
       action: () => setProfileOpen(true),
       active: false,
     },
@@ -106,34 +108,34 @@ export function MobileBottomNav({
       <Sheet open={profileOpen} onOpenChange={setProfileOpen}>
         <SheetContent side="bottom" className="rounded-t-lg">
           <SheetHeader className="pb-2">
-            <SheetTitle className="text-left">{profile?.username || 'Profil'}</SheetTitle>
+            <SheetTitle className="text-left">{profile?.username || t('nav.profile')}</SheetTitle>
           </SheetHeader>
           <div className="space-y-1 pb-4">
             <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/settings'); }}>
-              <Bolt className="h-4 w-4" /> Einstellungen
+              <Bolt className="h-4 w-4" /> {t('nav.settings')}
             </Button>
             <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/wallet'); }}>
-              <WalletCards className="h-4 w-4" /> Wallet
+              <WalletCards className="h-4 w-4" /> {t('nav.wallet')}
             </Button>
             <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/orders'); }}>
-              <Receipt className="h-4 w-4" /> Bestellungen
+              <Receipt className="h-4 w-4" /> {t('nav.orders')}
             </Button>
             <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/reports'); }}>
-              <Megaphone className="h-4 w-4" /> Meldungen
+              <Megaphone className="h-4 w-4" /> {t('nav.reports')}
             </Button>
             {(profile?.role === 'seller' || profile?.role === 'admin') && (
               <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/seller'); }}>
-                <LayoutDashboard className="h-4 w-4" /> Verkäufer Dashboard
+                <LayoutDashboard className="h-4 w-4" /> {t('nav.seller')}
               </Button>
             )}
             {profile?.role === 'admin' && (
               <Button variant="ghost" className="w-full justify-start gap-3 h-11" onClick={() => { setProfileOpen(false); navigate('/admin'); }}>
-                <ShieldHalf className="h-4 w-4" /> Admin Panel
+                <ShieldHalf className="h-4 w-4" /> {t('nav.admin')}
               </Button>
             )}
             <div className="border-t border-border my-2" />
             <Button variant="ghost" className="w-full justify-start gap-3 h-11 text-destructive hover:text-destructive" onClick={handleSignOut}>
-              <DoorOpen className="h-4 w-4" /> Ausloggen
+              <DoorOpen className="h-4 w-4" /> {t('nav.signOut')}
             </Button>
           </div>
         </SheetContent>

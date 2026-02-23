@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,11 +17,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 export default function Settings() {
   const navigate = useNavigate();
   const { user, loading, signOut } = useAuth();
+  const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
   const [deletingAccount, setDeletingAccount] = useState(false);
 
-  // Track visitor with user association
   useVisitorTracking('/settings');
 
   const handleDeleteAccount = async () => {
@@ -39,16 +40,16 @@ export default function Settings() {
       await signOut();
       
       toast({
-        title: 'Konto gelöscht',
-        description: 'Dein Konto wurde erfolgreich gelöscht.',
+        title: t('settings.accountDeleted'),
+        description: t('settings.accountDeletedDesc'),
       });
 
       navigate('/auth');
     } catch (error) {
-      console.error('Fehler beim Löschen des Kontos:', error);
+      console.error('Error deleting account:', error);
       toast({
-        title: 'Fehler',
-        description: 'Das Konto konnte nicht gelöscht werden.',
+        title: t('action.error'),
+        description: t('settings.deleteError'),
         variant: 'destructive',
       });
     } finally {
@@ -79,9 +80,9 @@ export default function Settings() {
             className="flex items-center gap-1 sm:gap-2 shrink-0"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Zurück</span>
+            <span className="hidden sm:inline">{t('nav.back')}</span>
           </Button>
-          <h1 className="text-xl sm:text-3xl font-bold truncate">Einstellungen</h1>
+          <h1 className="text-xl sm:text-3xl font-bold truncate">{t('settings.title')}</h1>
         </div>
 
       <div className="space-y-6">
@@ -91,24 +92,24 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldHalf className="h-5 w-5" />
-              Datenschutz & Anonymität
+              {t('settings.privacyTitle')}
             </CardTitle>
             <CardDescription>
-              Richtlinien für anonyme und sichere Plattformnutzung
+              {t('settings.privacyDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-4">
               <div>
-                <h4 className="font-semibold mb-2">1. Tor Browser verwenden</h4>
+                <h4 className="font-semibold mb-2">{t('settings.torTitle')}</h4>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Der Tor Browser leitet deinen Datenverkehr über mehrere Server und verschleiert deine IP-Adresse.
+                  {t('settings.torDesc')}
                 </p>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" asChild>
                     <a href="https://www.torproject.org/download/" target="_blank" rel="noopener noreferrer">
                       <ArrowDownToLine className="h-4 w-4 mr-2" />
-                      Tor Browser herunterladen
+                      {t('settings.torDownload')}
                       <SquareArrowOutUpRight className="h-3 w-3 ml-1" />
                     </a>
                   </Button>
@@ -116,41 +117,41 @@ export default function Settings() {
               </div>
 
               <div>
-                <h4 className="font-semibold mb-2">2. VPN-Anbieter</h4>
+                <h4 className="font-semibold mb-2">{t('settings.vpnTitle')}</h4>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Empfohlene VPN-Anbieter für zusätzliche Anonymität:
+                  {t('settings.vpnDesc')}
                 </p>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• <strong>Mullvad:</strong> Keine Logs, anonyme Zahlung möglich</li>
-                  <li>• <strong>ProtonVPN:</strong> Schweizer Anbieter, starke Verschlüsselung</li>
-                  <li>• <strong>IVPN:</strong> Keine-Logs-Richtlinie, anonyme Konten</li>
+                  <li>• <strong>Mullvad:</strong> {t('settings.vpnMullvad')}</li>
+                  <li>• <strong>ProtonVPN:</strong> {t('settings.vpnProton')}</li>
+                  <li>• <strong>IVPN:</strong> {t('settings.vpnIVPN')}</li>
                 </ul>
               </div>
 
               <div>
-                <h4 className="font-semibold mb-2">3. Bitcoin-Anonymität</h4>
+                <h4 className="font-semibold mb-2">{t('settings.btcTitle')}</h4>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Bitcoin-Transaktionen sind öffentlich sichtbar. Verwende:
+                  {t('settings.btcDesc')}
                 </p>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• <strong>Coin-Mixing-Dienste:</strong> Wasabi Wallet, Samourai Whirlpool</li>
-                  <li>• <strong>Neue Adressen:</strong> Neue Bitcoin-Adresse für jede Transaktion verwenden</li>
-                  <li>• <strong>Monero:</strong> Als alternative Kryptowährung (falls unterstützt)</li>
+                  <li>• <strong>Coin-Mixing:</strong> {t('settings.btcMixing')}</li>
+                  <li>• <strong>New Addresses:</strong> {t('settings.btcNewAddress')}</li>
+                  <li>• <strong>Monero:</strong> {t('settings.btcMonero')}</li>
                 </ul>
               </div>
 
               <div>
-                <h4 className="font-semibold mb-2">4. Plattform-Verhalten</h4>
+                <h4 className="font-semibold mb-2">{t('settings.behaviorTitle')}</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Verwende keine echten Namen als Benutzername</li>
-                  <li>• Lösche und erstelle dein Konto regelmäßig neu</li>
-                  <li>• Verwende keine Passwörter wieder</li>
-                  <li>• Lösche Browser-Daten nach jeder Sitzung</li>
+                  <li>• {t('settings.behaviorNoRealName')}</li>
+                  <li>• {t('settings.behaviorRecreate')}</li>
+                  <li>• {t('settings.behaviorNoReuse')}</li>
+                  <li>• {t('settings.behaviorClearData')}</li>
                 </ul>
               </div>
 
               <div>
-                <h4 className="font-semibold mb-2">5. Zusätzliche Tools</h4>
+                <h4 className="font-semibold mb-2">{t('settings.toolsTitle')}</h4>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" asChild className="text-xs sm:text-sm">
                     <a href="https://tails.boum.org/" target="_blank" rel="noopener noreferrer">
@@ -175,10 +176,10 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Eraser className="h-5 w-5" />
-              Kontoverwaltung
+              {t('settings.accountMgmt')}
             </CardTitle>
             <CardDescription>
-              Verwalte dein Benutzerkonto
+              {t('settings.accountMgmtDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -186,25 +187,24 @@ export default function Settings() {
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="w-full">
                   <Eraser className="h-4 w-4 mr-2" />
-                  Konto löschen
+                  {t('settings.deleteAccount')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Bist du sicher?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('settings.deleteConfirmTitle')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Diese Aktion kann nicht rückgängig gemacht werden. Dein Konto, 
-                    alle deine Daten und deine Bitcoin-Adresse werden dauerhaft gelöscht.
+                    {t('settings.deleteConfirmDesc')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                  <AlertDialogCancel>{t('action.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDeleteAccount}
                     disabled={deletingAccount}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
-                    {deletingAccount ? 'Wird gelöscht...' : 'Konto löschen'}
+                    {deletingAccount ? t('settings.deleting') : t('settings.deleteAccount')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
