@@ -57,7 +57,7 @@ const Auth = () => {
       {/* Top bar */}
       <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <img src={medusaLogo} alt="Oracle Market" width={36} height={36} className="mix-blend-screen" />
+          <img src={medusaLogo} alt="Oracle Market" width={44} height={44} className="mix-blend-screen" />
           <span className="font-bold text-foreground text-lg">Oracle Market</span>
         </div>
         <LanguageToggle variant="icon" />
@@ -71,7 +71,7 @@ const Auth = () => {
               {/* Medusa Logo */}
               <div className="text-center">
                 <div className="inline-block mb-4">
-                  <img src={medusaLogo} alt="Oracle Market" width={100} height={100} className="mix-blend-screen" />
+                  <img src={medusaLogo} alt="Oracle Market" width={130} height={130} className="mix-blend-screen" />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground">Oracle Market</h1>
                 <p className="text-muted-foreground mt-2">
@@ -123,7 +123,7 @@ const Auth = () => {
 
             {/* Medusa Logo for mobile */}
             <div className="lg:hidden text-center">
-              <img src={medusaLogo} alt="Oracle Market" width={64} height={64} className="inline-block mix-blend-screen" />
+              <img src={medusaLogo} alt="Oracle Market" width={80} height={80} className="inline-block mix-blend-screen" />
               <p className="font-bold text-foreground mt-1">Oracle Market</p>
             </div>
 
