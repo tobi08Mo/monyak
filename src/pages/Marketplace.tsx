@@ -34,6 +34,7 @@ import { Input } from '@/components/ui/input';
 
 import { Product } from '@/types/Product';
 import { cn } from '@/lib/utils';
+import darkTextureBg from '@/assets/dark-texture-bg.jpg';
 
 const Marketplace = () => {
   const { user, profile, loading, signOut } = useAuth();
@@ -619,7 +620,7 @@ const Marketplace = () => {
   }
 
   return (
-    <div className={cn("min-h-screen bg-background", isMobile && "pb-16")}>
+    <div className={cn("min-h-screen bg-background", isMobile && "pb-16")} style={{ backgroundImage: `url(${darkTextureBg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       {/* Header */}
       <header className="border-b border-border bg-card sticky top-0 z-50">
         <div className="max-w-[1600px] mx-auto px-4 py-3">

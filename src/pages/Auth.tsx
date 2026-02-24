@@ -7,6 +7,7 @@ import SignInForm from '@/components/auth/SignInForm';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import medusaLogo from '@/assets/medusa-logo.png';
+import darkTextureBg from '@/assets/dark-texture-bg.jpg';
 
 const Auth = () => {
   const { user, signIn, loading } = useAuth();
@@ -53,7 +54,7 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" style={{ backgroundImage: `url(${darkTextureBg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       {/* Top bar */}
       <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
