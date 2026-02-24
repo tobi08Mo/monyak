@@ -31,17 +31,6 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
 
       {/* Filters Row */}
       <div className="flex flex-wrap items-center gap-3">
-        <Select defaultValue="any">
-          <SelectTrigger className="w-32 h-9 bg-card border-border">
-            <SelectValue placeholder={t('marketplace.any')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="any">{t('marketplace.any')}</SelectItem>
-            <SelectItem value="physical">{t('marketplace.physical')}</SelectItem>
-            <SelectItem value="digital">{t('marketplace.digital')}</SelectItem>
-          </SelectContent>
-        </Select>
-
         <Select defaultValue="worldwide">
           <SelectTrigger className="w-36 h-9 bg-card border-border">
             <SelectValue placeholder={t('marketplace.worldwide')} />
