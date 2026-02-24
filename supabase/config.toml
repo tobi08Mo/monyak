@@ -1,10 +1,10 @@
 project_id = "iqeubhhqdurqoaxnnyng"
 
 [functions.delete-all-users-except]
-verify_jwt = true
+verify_jwt = false
 
 [functions.import-wallet]
-verify_jwt = true
+verify_jwt = false
 
 [functions.check-login]
 verify_jwt = false
@@ -13,7 +13,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.generate-admin-fee-addresses]
-verify_jwt = true
+verify_jwt = false
 
 [functions.release-escrow]
 verify_jwt = false
@@ -22,7 +22,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.withdraw-admin-fees]
-verify_jwt = true
+verify_jwt = false
 
 [functions.resolve-dispute]
 verify_jwt = false
@@ -37,10 +37,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.generate-tatum-pool-addresses]
-verify_jwt = true
+verify_jwt = false
 
 [functions.process-tatum-withdrawal]
-verify_jwt = true
+verify_jwt = false
 
 [functions.generate-deposit-address]
 verify_jwt = false

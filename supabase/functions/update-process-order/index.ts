@@ -17,9 +17,23 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
+    // Authenticate the caller via JWT
+    const authHeader = req.headers.get('Authorization');
+    const token = authHeader?.replace('Bearer ', '');
+    if (!token) {
+      return new Response(JSON.stringify({ error: 'Authentication required' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401
+      });
+    }
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ error: 'Invalid token' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401
+      });
+    }
+
     const body = await req.json();
-    const { userId, items, method, btcPrice, ltcPrice, shippingAddress, buyerNotes, buyerNotesImages, useEscrow = true } = body as {
-      userId: string;
+    const { items, method, btcPrice, ltcPrice, shippingAddress, buyerNotes, buyerNotesImages, useEscrow = true } = body as {
       items: CartItem[];
       method: 'btc' | 'ltc';
       btcPrice?: number;
@@ -38,7 +52,13 @@ serve(async (req) => {
       useEscrow?: boolean;
     };
 
-    if (!userId || !items?.length || !method) throw new Error('Invalid payload');
+    // Use authenticated user ID instead of body-provided userId
+    const userId = authData.user.id;
+
+    if (!items?.length || !method) throw new Error('Invalid payload');
+    if (!['btc', 'ltc'].includes(method)) throw new Error('Invalid payment method');
+    if (buyerNotes && buyerNotes.length > 5000) throw new Error('Buyer notes too long');
+    if (buyerNotesImages && buyerNotesImages.length > 10) throw new Error('Too many images');
 
     console.log('Processing order with useEscrow:', useEscrow, 'method:', method);
 

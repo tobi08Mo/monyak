@@ -6,8 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Secret key for this one-time operation
-const SECRET_KEY = 'MANUAL_ADMIN_WITHDRAW_2026'
+const ADMIN_USER_ID = '0af916bb-1c03-4173-a898-fd4274ae4a2b'
 
 // Send withdrawal via Plisio
 async function sendPlisioWithdrawal(
@@ -76,16 +75,35 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Parse request body
-    const { currency, amount, destinationAddress, secretKey } = await req.json()
-
-    // Verify secret key
-    if (secretKey !== SECRET_KEY) {
-      return new Response(JSON.stringify({ success: false, error: 'Invalid secret key' }), {
-        status: 403,
+    // Verify caller is admin via JWT
+    const authHeader = req.headers.get('Authorization')
+    const token = authHeader?.replace('Bearer ', '')
+    if (!token) {
+      return new Response(JSON.stringify({ success: false, error: 'Authentication required' }), {
+        status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     }
+    const { data: userData } = await supabase.auth.getUser(token)
+    if (!userData.user || userData.user.id !== ADMIN_USER_ID) {
+      // Also check user_roles table
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userData.user?.id ?? '')
+        .eq('role', 'admin')
+        .maybeSingle()
+      
+      if (!roleData) {
+        return new Response(JSON.stringify({ success: false, error: 'Admin authorization required' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+    }
+
+    // Parse request body
+    const { currency, amount, destinationAddress } = await req.json()
 
     console.log(`🔄 Manual admin withdrawal: ${amount} ${currency} to ${destinationAddress}`)
 
