@@ -19,8 +19,8 @@ export const ModernHeroSection: React.FC<ModernHeroSectionProps> = () => {
         <div className="flex items-center gap-3">
           <OracleLogo size="md" showText={false} />
           <div>
-            <h1 className="text-2xl md:text-3xl font-display font-semibold text-foreground tracking-tight">
-              Oracle Market
+            <h1 className="text-2xl md:text-3xl font-display font-bold text-foreground tracking-[0.1em] uppercase">
+              Oracle <span className="font-normal text-muted-foreground">Market</span>
             </h1>
             <p className="text-sm text-muted-foreground">
               Sicher. Anonym. Zuverlässig.

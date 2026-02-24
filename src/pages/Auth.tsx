@@ -58,7 +58,7 @@ const Auth = () => {
       <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <img src={medusaLogo} alt="Oracle Market" width={44} height={44} className="mix-blend-screen" />
-          <span className="font-bold text-foreground text-lg">Oracle Market</span>
+          <span className="font-display font-bold tracking-[0.1em] text-foreground text-lg uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></span>
         </div>
         <LanguageToggle variant="icon" />
       </div>
@@ -72,7 +72,7 @@ const Auth = () => {
                 <div className="inline-block mb-4">
                   <img src={medusaLogo} alt="Oracle Market" width={130} height={130} className="mix-blend-screen" />
                 </div>
-                <h1 className="text-2xl font-bold text-foreground">Oracle Market</h1>
+                <h1 className="text-2xl font-display font-bold tracking-[0.12em] text-foreground uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></h1>
                 <p className="text-muted-foreground mt-2">
                   {t('auth.trustedMarketplace')}
                 </p>
@@ -105,7 +105,7 @@ const Auth = () => {
           <div className="w-full max-w-sm space-y-6">
             <div className="lg:hidden text-center">
               <img src={medusaLogo} alt="Oracle Market" width={80} height={80} className="inline-block mix-blend-screen" />
-              <p className="font-bold text-foreground mt-1">Oracle Market</p>
+              <p className="font-display font-bold tracking-[0.1em] text-foreground mt-1 uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></p>
             </div>
 
             <div className="space-y-3">
