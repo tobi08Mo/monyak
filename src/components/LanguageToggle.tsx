@@ -8,11 +8,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import flagDE from '@/assets/flag-de.png';
+import flagGB from '@/assets/flag-gb.png';
 
 interface LanguageToggleProps {
   variant?: 'default' | 'compact' | 'icon';
   className?: string;
 }
+
+const Flag = ({ src, alt }: { src: string; alt: string }) => (
+  <img src={src} alt={alt} className="w-5 h-auto rounded-[2px] inline-block" />
+);
 
 export const LanguageToggle: React.FC<LanguageToggleProps> = ({ 
   variant = 'default',
@@ -36,15 +42,15 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
         <DropdownMenuContent align="end">
           <DropdownMenuItem 
             onClick={() => setLanguage('de')}
-            className={language === 'de' ? 'bg-accent' : ''}
+            className={`gap-2 ${language === 'de' ? 'bg-accent' : ''}`}
           >
-            🇩🇪 {t('language.german')}
+            <Flag src={flagDE} alt="DE" /> {t('language.german')}
           </DropdownMenuItem>
           <DropdownMenuItem 
             onClick={() => setLanguage('en')}
-            className={language === 'en' ? 'bg-accent' : ''}
+            className={`gap-2 ${language === 'en' ? 'bg-accent' : ''}`}
           >
-            🇬🇧 {t('language.english')}
+            <Flag src={flagGB} alt="EN" /> {t('language.english')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -57,10 +63,10 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
         variant="ghost" 
         size="sm" 
         onClick={() => setLanguage(language === 'de' ? 'en' : 'de')}
-        className={`h-8 px-2 gap-1 ${className}`}
+        className={`h-8 px-2 gap-1.5 ${className}`}
         title={t('language.switch')}
       >
-        <Globe className="h-3.5 w-3.5" />
+        <Flag src={language === 'de' ? flagDE : flagGB} alt={language.toUpperCase()} />
         <span className="text-xs font-medium uppercase">{language}</span>
       </Button>
     );
@@ -70,22 +76,22 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={`gap-2 ${className}`}>
-          <Globe className="h-4 w-4" />
-          <span>{language === 'de' ? '🇩🇪 DE' : '🇬🇧 EN'}</span>
+          <Flag src={language === 'de' ? flagDE : flagGB} alt={language.toUpperCase()} />
+          <span>{language === 'de' ? 'DE' : 'EN'}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem 
           onClick={() => setLanguage('de')}
-          className={language === 'de' ? 'bg-accent' : ''}
+          className={`gap-2 ${language === 'de' ? 'bg-accent' : ''}`}
         >
-          🇩🇪 Deutsch
+          <Flag src={flagDE} alt="DE" /> Deutsch
         </DropdownMenuItem>
         <DropdownMenuItem 
           onClick={() => setLanguage('en')}
-          className={language === 'en' ? 'bg-accent' : ''}
+          className={`gap-2 ${language === 'en' ? 'bg-accent' : ''}`}
         >
-          🇬🇧 English
+          <Flag src={flagGB} alt="EN" /> English
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
