@@ -27,9 +27,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        'display': ['Arial', 'Helvetica', 'sans-serif'],
+        'display': ['Oswald', 'sans-serif'],
         'body': ['Arial', 'Helvetica', 'sans-serif'],
-        'cinzel': ['Arial', 'Helvetica', 'sans-serif'],
+        'cinzel': ['Oswald', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',
