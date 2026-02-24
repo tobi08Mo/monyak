@@ -38,18 +38,18 @@ export const OracleLogo: React.FC<OracleLogoProps> = ({
       />
 
       {showText && (
-        <div className="flex flex-col">
+        <div className="flex flex-col leading-none">
           <span className={cn(
-            'font-display font-semibold tracking-wider text-foreground',
+            'font-display font-bold tracking-[0.15em] text-foreground uppercase',
             text
           )}>
-            ORACLE
+            Oracle
           </span>
           <span className={cn(
-            'font-body text-primary tracking-[0.3em] uppercase -mt-1',
-            size === 'sm' ? 'text-[8px]' : size === 'md' ? 'text-[10px]' : size === 'lg' ? 'text-xs' : 'text-sm'
+            'font-display font-normal tracking-[0.35em] uppercase text-muted-foreground',
+            size === 'sm' ? 'text-[7px]' : size === 'md' ? 'text-[9px]' : size === 'lg' ? 'text-[11px]' : 'text-xs'
           )}>
-            MARKET
+            Market
           </span>
         </div>
       )}
