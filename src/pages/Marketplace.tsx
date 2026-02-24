@@ -63,7 +63,7 @@ const Marketplace = () => {
   const [sellerRatings, setSellerRatings] = useState<Record<string, { average: number; total: number }>>({});
   const [sellerUsernames, setSellerUsernames] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc'>('newest');
-  const [productTypeTab, setProductTypeTab] = useState<'physical' | 'digital' | 'forum'>('digital');
+  const productTypeTab = 'physical' as const; // kept for sidebar compatibility
   const { cartItems, addToCart, updateQuantity, removeItem, clearCart, getCartItemCount } = useCart();
   
   // Loading and infinite scroll state
@@ -347,9 +347,8 @@ const Marketplace = () => {
   }, [filteredProducts, displayedProducts.length, ITEMS_PER_PAGE, loadingMore, hasMore]);
 
   // Reset category when switching product type tab
-  useEffect(() => {
-    setSelectedCategory('all');
-  }, [productTypeTab]);
+
+
 
   const fetchCategories = async () => {
     const { data, error } = await supabase
@@ -474,9 +473,7 @@ const Marketplace = () => {
   };
 
   const calculateCategoryCounts = () => {
-    const filteredByType = products.filter(product => 
-      (product.product_type || 'physical') === productTypeTab
-    );
+   const filteredByType = products;
     
     const counts: {[key: string]: number} = { all: filteredByType.length };
     
@@ -490,10 +487,7 @@ const Marketplace = () => {
   const filterProducts = () => {
     let filtered = products;
 
-    // Filter by product type
-    filtered = filtered.filter(product => 
-      (product.product_type || 'physical') === productTypeTab
-    );
+
 
     if (searchTerm) {
       filtered = filtered.filter(product =>
@@ -745,31 +739,7 @@ const Marketplace = () => {
 
       {/* Main Content with Sidebar Layout */}
       <div className="max-w-[1600px] mx-auto px-4 py-6">
-        {/* Product Type Tabs */}
-        <div className="mb-6">
-          <Tabs value={productTypeTab} onValueChange={(v) => setProductTypeTab(v as 'physical' | 'digital' | 'forum')} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-md h-10 bg-card border border-border/50">
-              <TabsTrigger value="physical" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <PackageOpen className="h-3.5 w-3.5" />
-                <span>{t('marketplace.products')}</span>
-              </TabsTrigger>
-              <TabsTrigger value="digital" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <ArrowDownToLine className="h-3.5 w-3.5" />
-                <span>{t('marketplace.digital')}</span>
-              </TabsTrigger>
-              <TabsTrigger value="forum" className="flex items-center gap-2 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <MessagesSquare className="h-3.5 w-3.5" />
-                <span>{t('marketplace.forum')}</span>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {/* Forum View */}
-        {productTypeTab === 'forum' ? (
-          <ForumInline />
-        ) : (
-          <div className="flex gap-6">
+        <div className="flex gap-6">
             {/* Sidebar */}
             <MarketplaceSidebar
               categories={categories}
@@ -878,7 +848,6 @@ const Marketplace = () => {
               )}
             </main>
           </div>
-        )}
       </div>
 
       {/* Product Modal */}
