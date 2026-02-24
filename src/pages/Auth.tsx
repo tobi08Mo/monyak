@@ -122,7 +122,7 @@ const Auth = () => {
                 <p className="text-sm text-muted-foreground mb-1">
                   {t('auth.joinCommunity')}
                 </p>
-                <a href="http://t.me/oracleXmarket" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
+                <a href="https://t.me/OracleMarkett" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
                   Oracle Market Chat →
                 </a>
               </div>
