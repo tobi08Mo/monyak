@@ -2300,7 +2300,96 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      deposit_addresses_safe: {
+        Row: {
+          address: string | null
+          confirmations: number | null
+          confirmed_at: string | null
+          created_at: string | null
+          currency: string | null
+          expires_at: string | null
+          id: string | null
+          received_amount_crypto: number | null
+          requested_amount_crypto: number | null
+          required_confirmations: number | null
+          status: string | null
+          sweep_tx_hash: string | null
+          swept_amount: number | null
+          swept_at: string | null
+          tx_hash: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          confirmations?: number | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          currency?: string | null
+          expires_at?: string | null
+          id?: string | null
+          received_amount_crypto?: number | null
+          requested_amount_crypto?: number | null
+          required_confirmations?: number | null
+          status?: string | null
+          sweep_tx_hash?: string | null
+          swept_amount?: number | null
+          swept_at?: string | null
+          tx_hash?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          confirmations?: number | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          currency?: string | null
+          expires_at?: string | null
+          id?: string | null
+          received_amount_crypto?: number | null
+          requested_amount_crypto?: number | null
+          required_confirmations?: number | null
+          status?: string | null
+          sweep_tx_hash?: string | null
+          swept_amount?: number | null
+          swept_at?: string | null
+          tx_hash?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_addresses_safe: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          currency: string | null
+          id: string | null
+          is_active: boolean | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       check_withdrawal_limits: {
