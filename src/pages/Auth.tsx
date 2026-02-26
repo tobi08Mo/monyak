@@ -114,8 +114,8 @@ const Auth = () => {
                 <p className="text-sm text-muted-foreground mb-1">
                   {t('auth.telegramAccount')}
                 </p>
-                <a href="https://t.me/OracleMarketSupport" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
-                  @OracleMarketSupport
+                <a href="https://t.me/xervio" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
+                  @xervio
                 </a>
               </div>
 
