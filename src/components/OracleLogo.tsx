@@ -28,7 +28,7 @@ export const OracleLogo: React.FC<OracleLogoProps> = ({
     <div className={cn('flex items-center gap-3', className)}>
       <img
         src={medusaLogo}
-        alt="Oracle Market Logo"
+        alt="Basta Market Logo"
         width={icon}
         height={icon}
         className={cn(

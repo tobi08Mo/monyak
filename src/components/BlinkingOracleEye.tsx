@@ -15,7 +15,7 @@ export const BlinkingOracleEye: React.FC<BlinkingOracleEyeProps> = ({
     <div className={cn('relative', className)}>
       <img
         src={medusaLogo}
-        alt="Oracle Market Logo"
+        alt="Basta Market Logo"
         width={size}
         height={size}
         className="animate-glow transition-all duration-300 mix-blend-screen"
