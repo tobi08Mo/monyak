@@ -37,7 +37,7 @@ jobs:
         
       - name: Add CNAME and 404 handling
         run: |
-          echo "oraclemarket.eu" > dist/CNAME
+          echo "besamarket.xyz" > dist/CNAME
           # Copy index.html to 404.html for SPA routing
           cp dist/index.html dist/404.html
         
