@@ -235,7 +235,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </li>
                     <li className="flex gap-2">
                       <span className="text-destructive font-bold">•</span>
-                      <span>Das <strong className="text-foreground">Oracle Market Team</strong> kann bei Käufen ohne Escrow <strong className="text-foreground">keine Streitigkeiten schlichten</strong> oder Rückerstattungen veranlassen.</span>
+                      <span>Das <strong className="text-foreground">Basta Market Team</strong> kann bei Käufen ohne Escrow <strong className="text-foreground">keine Streitigkeiten schlichten</strong> oder Rückerstattungen veranlassen.</span>
                     </li>
                     <li className="flex gap-2">
                       <span className="text-destructive font-bold">•</span>

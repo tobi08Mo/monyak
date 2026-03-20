@@ -58,8 +58,8 @@ const Auth = () => {
       {/* Top bar */}
       <div className="border-b border-border bg-card px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <img src={medusaLogo} alt="Oracle Market" width={44} height={44} className="mix-blend-screen" />
-          <span className="font-display font-bold tracking-[0.1em] text-foreground text-lg uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></span>
+          <img src={medusaLogo} alt="Basta Market" width={44} height={44} className="mix-blend-screen" />
+          <span className="font-display font-bold tracking-[0.1em] text-foreground text-lg uppercase">Basta <span className="font-normal text-muted-foreground">Market</span></span>
         </div>
         <LanguageToggle variant="icon" />
       </div>
@@ -71,9 +71,9 @@ const Auth = () => {
             <div className="max-w-sm space-y-6">
               <div className="text-center">
                 <div className="inline-block mb-4">
-                  <img src={medusaLogo} alt="Oracle Market" width={130} height={130} className="mix-blend-screen" />
+                  <img src={medusaLogo} alt="Basta Market" width={130} height={130} className="mix-blend-screen" />
                 </div>
-                <h1 className="text-2xl font-display font-bold tracking-[0.12em] text-foreground uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></h1>
+                <h1 className="text-2xl font-display font-bold tracking-[0.12em] text-foreground uppercase">Basta <span className="font-normal text-muted-foreground">Market</span></h1>
                 <p className="text-muted-foreground mt-2">
                   {t('auth.trustedMarketplace')}
                 </p>
@@ -105,8 +105,8 @@ const Auth = () => {
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm space-y-6">
             <div className="lg:hidden text-center">
-              <img src={medusaLogo} alt="Oracle Market" width={80} height={80} className="inline-block mix-blend-screen" />
-              <p className="font-display font-bold tracking-[0.1em] text-foreground mt-1 uppercase">Oracle <span className="font-normal text-muted-foreground">Market</span></p>
+              <img src={medusaLogo} alt="Basta Market" width={80} height={80} className="inline-block mix-blend-screen" />
+              <p className="font-display font-bold tracking-[0.1em] text-foreground mt-1 uppercase">Basta <span className="font-normal text-muted-foreground">Market</span></p>
             </div>
 
             <div className="space-y-3">
@@ -124,7 +124,7 @@ const Auth = () => {
                   {t('auth.joinCommunity')}
                 </p>
                 <a href="https://t.me/OracleMarkett" target="_blank" rel="noopener noreferrer" className="text-primary font-bold underline">
-                  Oracle Market Chat →
+                  Basta Market Chat →
                 </a>
               </div>
             </div>
